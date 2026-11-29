@@ -159,6 +159,7 @@ extension NoteKind {
 /// Portada artesanal generada determinísticamente a partir del título del libro.
 /// Aporta riqueza visual estilo editorial sin necesidad de imágenes externas.
 struct BookCoverView: View {
+    var bookID: UUID? = nil
     let title: String
     let author: String?
     var width: CGFloat = 54
@@ -192,8 +193,15 @@ struct BookCoverView: View {
     }
 
     var body: some View {
-        generatedCoverContent
-            .frame(width: width, height: height)
+        ZStack {
+            generatedCoverContent
+            if let bookID {
+                ForEach(PluginRegistry.shared.bookCoverViews(for: bookID, width: width, height: height)) { pluginView in
+                    pluginView.view
+                }
+            }
+        }
+        .frame(width: width, height: height)
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)

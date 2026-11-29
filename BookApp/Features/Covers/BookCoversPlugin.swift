@@ -26,7 +26,7 @@ final class BookCoversPlugin: DataPlugin, ViewPlugin {
     /// para no repetir peticiones innecesarias en cada redibujo.
     @ObservationIgnored private var attemptedQueries: [UUID: String] = [:]
     @ObservationIgnored private let storageProvider: CoverStorageProvider
-    @ObservationIgnored private var loaded = false
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
 
     init(storageProvider: CoverStorageProvider = JSONCoverStorageProvider()) {
         self.storageProvider = storageProvider
@@ -34,21 +34,30 @@ final class BookCoversPlugin: DataPlugin, ViewPlugin {
     }
 
     func loadCovers() async {
-        guard !loaded else { return }
-        loaded = true
-        do {
-            let loadedEntries = try await storageProvider.loadEntries()
-            var cache: [UUID: Data] = [:]
-            for entry in loadedEntries {
-                if let data = storageProvider.loadImageData(filename: entry.localFilename) {
-                    cache[entry.bookID] = data
-                }
-            }
-            imageDataByBookID = cache
-            entries = loadedEntries
-        } catch {
-            print("No se han cargado las portadas: \(error)")
+        if let existingTask = loadTask {
+            await existingTask.value
+            return
         }
+        let task = Task {
+            do {
+                let loadedEntries = try await storageProvider.loadEntries()
+                var cache: [UUID: Data] = [:]
+                for entry in loadedEntries {
+                    if let data = storageProvider.loadImageData(filename: entry.localFilename) {
+                        cache[entry.bookID] = data
+                    }
+                }
+                await MainActor.run {
+                    self.imageDataByBookID = cache
+                    self.entries = loadedEntries
+                }
+                print("Portadas cargadas: \(cache.count) imágenes de \(loadedEntries.count) entradas.")
+            } catch {
+                print("No se han cargado las portadas: \(error)")
+            }
+        }
+        loadTask = task
+        await task.value
     }
 
     /// Devuelve los datos de la imagen de portada para un libro por su `bookID`.
@@ -96,6 +105,7 @@ final class BookCoversPlugin: DataPlugin, ViewPlugin {
     }
 
     /// Busca y descarga la portada desde internet por título y autor.
+    @MainActor
     func fetchCoverFromInternet(for book: Book, isManual: Bool = true) async {
         let cleanTitle = book.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanTitle.isEmpty else { return }
@@ -109,17 +119,26 @@ final class BookCoversPlugin: DataPlugin, ViewPlugin {
         attemptedQueries[book.id] = sig
 
         if let result = await CoverSearchService.fetchCover(title: book.title, author: book.author) {
-            setCover(data: result.imageData, for: book, remoteURL: result.sourceURL, isCustom: false)
-            if isManual {
-                statusMessage = "Portada actualizada desde internet."
+            await MainActor.run {
+                setCover(data: result.imageData, for: book, remoteURL: result.sourceURL, isCustom: false)
+                if isManual {
+                    statusMessage = "Portada actualizada desde internet."
+                }
             }
-        } else if isManual {
-            statusMessage = "No se encontró portada en internet para «\(book.title)»."
+            print("Portada descargada para «\(book.title)» (\(result.imageData.count) bytes): \(result.sourceURL)")
+        } else {
+            print("No se pudo descargar portada para «\(book.title)».")
+            if isManual {
+                await MainActor.run {
+                    statusMessage = "No se encontró portada en internet para «\(book.title)»."
+                }
+            }
         }
     }
 
     /// Busca automáticamente la portada de un libro concreto al abrirlo si no tiene una
     /// o si cambió su título/autor y su portada anterior no era personalizada.
+    @MainActor
     func syncCoverIfNeeded(for book: Book) async {
         await loadCovers()
 
@@ -161,6 +180,10 @@ final class BookCoversPlugin: DataPlugin, ViewPlugin {
     func libraryView() -> some View { EmptyView() }
     func screenView() -> some View { EmptyView() }
 
+    func bookCoverView(for bookID: UUID, width: CGFloat, height: CGFloat) -> AnyView? {
+        AnyView(CoverThumbnailView(bookID: bookID, coversPlugin: self, width: width, height: height))
+    }
+
     private func querySignature(for book: Book) -> String {
         let t = book.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let a = book.author?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
@@ -177,5 +200,40 @@ final class BookCoversPlugin: DataPlugin, ViewPlugin {
             }
         }
     }
+}
+
+/// Capa de portada reactiva que pinta la imagen real si el libro tiene portada guardada.
+private struct CoverThumbnailView: View {
+    let bookID: UUID
+    var coversPlugin: BookCoversPlugin
+    let width: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+#if !canImport(SwiftOpenUI)
+        if let data = coversPlugin.imageData(for: bookID),
+           let image = makeImage(from: data) {
+            image
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(width: width, height: height)
+        }
+#endif
+    }
+
+#if !canImport(SwiftOpenUI)
+    private func makeImage(from data: Data) -> Image? {
+#if os(macOS)
+        if let nsImage = NSImage(data: data) {
+            return Image(nsImage: nsImage)
+        }
+#elseif os(iOS)
+        if let uiImage = UIImage(data: data) {
+            return Image(uiImage: uiImage)
+        }
+#endif
+        return nil
+    }
+#endif
 }
 #endif

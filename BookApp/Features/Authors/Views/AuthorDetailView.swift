@@ -132,7 +132,7 @@ struct AuthorDetailView: View {
 
             ForEach(author.books) { book in
                 HStack(spacing: 12) {
-                    BookCoverView(title: book.title, author: book.author, width: 34, height: 48)
+                    BookCoverView(bookID: book.id, title: book.title, author: book.author, width: 34, height: 48)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: book.title.isEmpty ? "Sin título" : book.title)
                             .font(.system(.subheadline, design: .serif).weight(.semibold))

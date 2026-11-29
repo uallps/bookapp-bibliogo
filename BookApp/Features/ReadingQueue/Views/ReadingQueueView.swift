@@ -97,7 +97,7 @@ struct ReadingQueueView: View {
     private func nextUpHeroCard(book: Book) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 16) {
-                BookCoverView(title: book.title, author: book.author, width: 74, height: 106)
+                BookCoverView(bookID: book.id, title: book.title, author: book.author, width: 74, height: 106)
 
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
@@ -223,7 +223,7 @@ struct ReadingQueueView: View {
                         .fill(position == 1 ? Color.bookAccent : Color.bookSageSurface(for: colorScheme))
                 )
 
-            BookCoverView(title: book.title, author: book.author, width: 42, height: 60)
+            BookCoverView(bookID: book.id, title: book.title, author: book.author, width: 42, height: 60)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(book.title.isEmpty ? "Sin título" : book.title)
@@ -307,7 +307,7 @@ struct ReadingQueueView: View {
             VStack(spacing: 10) {
                 ForEach(availableBooks) { book in
                     HStack(spacing: 12) {
-                        BookCoverView(title: book.title, author: book.author, width: 38, height: 54)
+                        BookCoverView(bookID: book.id, title: book.title, author: book.author, width: 38, height: 54)
 
                         VStack(alignment: .leading, spacing: 3) {
                             Text(book.title.isEmpty ? "Sin título" : book.title)
