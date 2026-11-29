@@ -1,16 +1,12 @@
 #if Portadas
-import Foundation
+import SwiftUI
 import Observation
 
 /// Plugin de O7 Foto de la portada.
-/// Descarga automáticamente las portadas desde internet al arrancar o al añadir/editar libros,
-/// y permite cambiarlas manualmente desde el detalle de cada libro.
+/// Descarga automáticamente la portada desde internet cuando se abre un libro sin ella
+/// y permite cambiarla manualmente desde el detalle (`bookDetailView(for:)`).
 @Observable
-final class BookCoversPlugin: DataPlugin {
-    /// Referencia compartida para que `BookCoverView` pueda mostrar la portada real
-    /// en cualquier pantalla sin requerir cambios en las vistas de la lista.
-    static weak var active: BookCoversPlugin?
-
+final class BookCoversPlugin: DataPlugin, ViewPlugin {
     let name = "Portadas"
 
     private(set) var entries: [BookCoverEntry] = [] {
@@ -34,7 +30,6 @@ final class BookCoversPlugin: DataPlugin {
 
     init(storageProvider: CoverStorageProvider = JSONCoverStorageProvider()) {
         self.storageProvider = storageProvider
-        BookCoversPlugin.active = self
         Task { await loadCovers() }
     }
 
@@ -59,19 +54,6 @@ final class BookCoversPlugin: DataPlugin {
     /// Devuelve los datos de la imagen de portada para un libro por su `bookID`.
     func imageData(for bookID: UUID) -> Data? {
         imageDataByBookID[bookID]
-    }
-
-    /// Busca por título y autor (para `BookCoverView` cuando no recibe `bookID`).
-    func imageData(title: String, author: String?) -> Data? {
-        let normalizedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let normalizedAuthor = author?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard let entry = entries.first(where: {
-            $0.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == normalizedTitle
-                && ($0.author?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == normalizedAuthor || normalizedAuthor == nil)
-        }) else {
-            return nil
-        }
-        return imageDataByBookID[entry.bookID]
     }
 
     func entry(for bookID: UUID) -> BookCoverEntry? {
@@ -136,32 +118,28 @@ final class BookCoversPlugin: DataPlugin {
         }
     }
 
-    /// Sincroniza automáticamente las portadas de todos los libros:
-    /// - Descarga la portada si el libro aún no tiene ninguna.
-    /// - Si se editó el título o autor de un libro con portada automática, busca la nueva portada.
-    /// - Respeta las portadas subidas manualmente (`isCustom == true`).
-    func syncCovers(for books: [Book]) async {
+    /// Busca automáticamente la portada de un libro concreto al abrirlo si no tiene una
+    /// o si cambió su título/autor y su portada anterior no era personalizada.
+    func syncCoverIfNeeded(for book: Book) async {
         await loadCovers()
 
-        for book in books {
-            let cleanTitle = book.title.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !cleanTitle.isEmpty, cleanTitle.lowercased() != "libro nuevo" else { continue }
+        let cleanTitle = book.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanTitle.isEmpty, cleanTitle.lowercased() != "libro nuevo" else { return }
 
-            let sig = querySignature(for: book)
-            if let existing = entry(for: book.id) {
-                if existing.isCustom { continue }
-                let existingSig = "\(existing.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())|\(existing.author?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? "")"
-                if existingSig == sig && imageData(for: book.id) != nil {
-                    continue
-                }
+        let sig = querySignature(for: book)
+        if let existing = entry(for: book.id) {
+            if existing.isCustom { return }
+            let existingSig = "\(existing.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())|\(existing.author?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? "")"
+            if existingSig == sig && imageData(for: book.id) != nil {
+                return
             }
-
-            if attemptedQueries[book.id] == sig {
-                continue
-            }
-
-            await fetchCoverFromInternet(for: book, isManual: false)
         }
+
+        if attemptedQueries[book.id] == sig {
+            return
+        }
+
+        await fetchCoverFromInternet(for: book, isManual: false)
     }
 
     // MARK: - DataPlugin
@@ -170,6 +148,18 @@ final class BookCoversPlugin: DataPlugin {
         attemptedQueries.removeValue(forKey: id)
         removeCover(for: id)
     }
+
+    // MARK: - ViewPlugin
+
+    func bookRowView(for book: Book) -> some View { EmptyView() }
+
+    func bookDetailView(for book: Book) -> some View {
+        CoverSection(book: book, coversPlugin: self)
+    }
+
+    func settingsView() -> some View { EmptyView() }
+    func libraryView() -> some View { EmptyView() }
+    func screenView() -> some View { EmptyView() }
 
     private func querySignature(for book: Book) -> String {
         let t = book.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()

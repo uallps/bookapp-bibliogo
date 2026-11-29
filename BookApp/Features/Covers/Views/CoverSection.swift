@@ -4,12 +4,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 #endif
 
-/// O7 Foto de la portada en el detalle de cada libro: permite cambiar la portada
-/// eligiendo una foto del dispositivo, buscándola de nuevo en internet o quitándola.
+/// O7 Foto de la portada en el detalle de cada libro: busca automáticamente la portada
+/// cuando se abre un libro sin portada y permite cambiarla desde el dispositivo o internet.
 struct CoverSection: View {
     let book: Book
-
-    @Environment(BookCoversPlugin.self) private var coversPlugin
+    var coversPlugin: BookCoversPlugin
 
 #if !canImport(SwiftOpenUI)
     @Environment(\.colorScheme) private var colorScheme
@@ -28,11 +27,25 @@ struct CoverSection: View {
         coversPlugin.isLoading(book.id)
     }
 
+    private var syncKey: String {
+        "\(book.id.uuidString)|\(book.title)|\(book.author ?? "")"
+    }
+
     var body: some View {
 #if !canImport(SwiftOpenUI)
         appleCoverCard
+            .task(id: syncKey) {
+                try? await Task.sleep(nanoseconds: 450_000_000)
+                guard !Task.isCancelled else { return }
+                await coversPlugin.syncCoverIfNeeded(for: book)
+            }
 #else
         openUICoverSection
+            .onAppear {
+                Task {
+                    await coversPlugin.syncCoverIfNeeded(for: book)
+                }
+            }
 #endif
     }
 
@@ -55,7 +68,7 @@ struct CoverSection: View {
             }
 
             HStack(spacing: 14) {
-                BookCoverView(title: book.title, author: book.author, width: 64, height: 92)
+                coverPreview
 
                 VStack(alignment: .leading, spacing: 8) {
                     Button {
@@ -135,6 +148,40 @@ struct CoverSection: View {
         ) { result in
             handleFileImport(result)
         }
+    }
+
+    @ViewBuilder
+    private var coverPreview: some View {
+        if let image = customCoverImage {
+            image
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(width: 64, height: 92)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .stroke(Color.black.opacity(0.08), lineWidth: 0.75)
+                )
+                .shadow(color: Color.black.opacity(0.10), radius: 5, x: 0, y: 3)
+        } else {
+            BookCoverView(title: book.title, author: book.author, width: 64, height: 92)
+        }
+    }
+
+    private var customCoverImage: Image? {
+        guard let data = coversPlugin.imageData(for: book.id) else {
+            return nil
+        }
+#if os(macOS)
+        if let nsImage = NSImage(data: data) {
+            return Image(nsImage: nsImage)
+        }
+#elseif os(iOS)
+        if let uiImage = UIImage(data: data) {
+            return Image(uiImage: uiImage)
+        }
+#endif
+        return nil
     }
 
     private func handleFileImport(_ result: Result<[URL], Error>) {

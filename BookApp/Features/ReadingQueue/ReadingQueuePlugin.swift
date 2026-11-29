@@ -1,12 +1,12 @@
 #if ColaLectura
-import Foundation
+import SwiftUI
 import Observation
 
 /// Plugin de O8 Cola de lectura. Mantiene el orden de los próximos libros en su propio
-/// fichero (`reading_queue.json`) y, como `DataPlugin`, actualiza la cola cuando un libro
-/// se borra o pasa a estar en lectura / terminado.
+/// fichero (`reading_queue.json`), reacciona a borrados/cambios de estado (`DataPlugin`)
+/// y aporta su pantalla propia en la barra lateral (`ViewPlugin`).
 @Observable
-final class ReadingQueuePlugin: DataPlugin {
+final class ReadingQueuePlugin: DataPlugin, ViewPlugin {
     let name = "Cola de lectura"
 
     /// Orden actual de los libros en cola. Cada cambio se guarda en segundo plano.
@@ -14,10 +14,15 @@ final class ReadingQueuePlugin: DataPlugin {
         didSet { save() }
     }
 
+    @ObservationIgnored private let library: BookListViewModel
     @ObservationIgnored private let storageProvider: ReadingQueueStorageProvider
     @ObservationIgnored private var loaded = false
 
-    init(storageProvider: ReadingQueueStorageProvider = JSONReadingQueueStorageProvider()) {
+    init(
+        library: BookListViewModel,
+        storageProvider: ReadingQueueStorageProvider = JSONReadingQueueStorageProvider()
+    ) {
+        self.library = library
         self.storageProvider = storageProvider
         Task { await loadQueue() }
     }
@@ -94,6 +99,30 @@ final class ReadingQueuePlugin: DataPlugin {
         if book.status != .pendiente {
             remove(bookID: book.id)
         }
+    }
+
+    // MARK: - ViewPlugin
+
+    var screenTitle: String? { "Cola de lectura" }
+    var screenSystemImage: String { "list.number" }
+
+    func bookRowView(for book: Book) -> some View { EmptyView() }
+    func bookDetailView(for book: Book) -> some View { EmptyView() }
+    func settingsView() -> some View { EmptyView() }
+    func libraryView() -> some View { EmptyView() }
+
+    func screenView() -> some View {
+        ReadingQueueView(
+            queuePlugin: self,
+            books: library.books,
+            onStartReading: { [weak library] bookID in
+                guard let library else { return }
+                if var book = library.book(id: bookID), book.status == .pendiente {
+                    book.status = .leyendo
+                    library.updateBook(book)
+                }
+            }
+        )
     }
 
     private func save() {

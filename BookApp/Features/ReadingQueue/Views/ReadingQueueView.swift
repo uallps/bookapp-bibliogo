@@ -4,10 +4,9 @@ import SwiftUI
 /// O8 Cola de lectura: vista para ordenar los próximos libros y añadir o quitar títulos.
 /// Tiene interfaz editorial BiblioGo en Apple (`appleQueueBody`) y versión compatible con SwiftOpenUI (`openUIQueueBody`).
 struct ReadingQueueView: View {
+    var queuePlugin: ReadingQueuePlugin
     let books: [Book]
     let onStartReading: (UUID) -> Void
-
-    @Environment(ReadingQueuePlugin.self) private var queuePlugin
 
 #if !canImport(SwiftOpenUI)
     @Environment(\.colorScheme) private var colorScheme
