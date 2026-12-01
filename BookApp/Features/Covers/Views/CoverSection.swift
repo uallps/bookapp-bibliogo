@@ -35,9 +35,9 @@ struct CoverSection: View {
 #if !canImport(SwiftOpenUI)
         appleCoverCard
             .task(id: syncKey) {
-                if hasCover {
-                    try? await Task.sleep(nanoseconds: 500_000_000)
-                }
+                // Espera siempre antes de buscar: mientras se escribe el título, cada tecla
+                // cancela esta tarea y lanza otra, así que solo se busca el título final.
+                try? await Task.sleep(nanoseconds: 800_000_000)
                 guard !Task.isCancelled else { return }
                 await coversPlugin.syncCoverIfNeeded(for: book)
             }
