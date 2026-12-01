@@ -49,14 +49,11 @@ final class ReadingQueuePlugin: DataPlugin, ViewPlugin {
         queuedBooks(from: books).first
     }
 
-    /// Libros que aún no están en la cola, priorizando los pendientes.
+    /// Libros que se pueden añadir a la cola: los pendientes que aún no están en ella.
+    /// Los que se están leyendo o ya están terminados no son «próximos libros».
     func availableBooks(from books: [Book]) -> [Book] {
         let queued = Set(data.orderedBookIDs)
-        return books
-            .filter { !queued.contains($0.id) }
-            .sorted { lhs, rhs in
-                (lhs.status == .pendiente) && (rhs.status != .pendiente)
-            }
+        return books.filter { $0.status == .pendiente && !queued.contains($0.id) }
     }
 
     /// Añade un libro al final de la cola si no estaba ya incluido.
