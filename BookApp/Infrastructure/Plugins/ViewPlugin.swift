@@ -42,13 +42,16 @@ protocol ViewPlugin: FeaturePlugin {
     var screenSystemImage: String { get }
     /// Su pantalla propia.
     @ViewBuilder func screenView() -> ScreenContent
+    /// Portada personalizada de un libro (opcional, por defecto nil).
+    func bookCoverView(for bookID: UUID, width: CGFloat, height: CGFloat) -> AnyView?
 }
 
-/// Por defecto el plugin está activo, no filtra libros y no tiene pantalla propia.
-/// (Solo lo que no es una vista: las vistas las implementa siempre el plugin.)
+/// Por defecto el plugin está activo, no filtra libros, no tiene pantalla propia
+/// y no sustituye la portada.
 extension ViewPlugin {
     var isEnabled: Bool { true }
     func filterBooks(_ books: [Book]) -> [Book] { books }
     var screenTitle: String? { nil }
     var screenSystemImage: String { "square.grid.2x2" }
+    func bookCoverView(for bookID: UUID, width: CGFloat, height: CGFloat) -> AnyView? { nil }
 }

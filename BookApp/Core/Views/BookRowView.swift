@@ -27,7 +27,7 @@ struct BookRowView: View {
 #if !canImport(SwiftOpenUI)
     private var appleCardBody: some View {
         HStack(alignment: .center, spacing: 14) {
-            BookCoverView(title: book.title, author: book.author, width: 52, height: 74)
+            BookCoverView(bookID: book.id, title: book.title, author: book.author, width: 52, height: 74)
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {

@@ -141,7 +141,7 @@ struct SagasView: View {
                         .font(.system(.subheadline, design: .serif).weight(.bold))
                         .foregroundColor(.secondary)
                         .frame(width: 20)
-                    BookCoverView(title: book.title, author: book.author, width: 30, height: 43)
+                    BookCoverView(bookID: book.id, title: book.title, author: book.author, width: 30, height: 43)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: book.title.isEmpty ? "Sin título" : book.title)
                             .font(.system(.subheadline, design: .serif).weight(.semibold))
