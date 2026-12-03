@@ -15,7 +15,9 @@ struct BookExpense: Identifiable, Codable, Equatable {
     }
 
     static var currentYear: Int { Calendar.current.component(.year, from: Date()) }
-    static func formatCurrency(_ amount: Double) -> String { String(format: "%.2f €", amount) }
+    static func formatCurrency(_ amount: Double) -> String {
+        String(format: "%.2f €", amount).replacingOccurrences(of: ".", with: ",")
+    }
 }
 
 /// Resumen del gasto acumulado en un año concreto.

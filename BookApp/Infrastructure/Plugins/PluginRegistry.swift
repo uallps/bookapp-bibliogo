@@ -108,6 +108,16 @@ final class PluginRegistry {
     func screen(tag: String?) -> PluginScreen? {
         screens().first { $0.tag == tag }
     }
+
+    /// Capas de portada aportadas por los plugins activos para un libro.
+    func bookCoverViews(for bookID: UUID, width: CGFloat, height: CGFloat) -> [PluginView] {
+        enabledViewPlugins.compactMap { plugin in
+            guard let coverView = plugin.bookCoverView(for: bookID, width: width, height: height) else {
+                return nil
+            }
+            return PluginView(id: plugin.name, coverView)
+        }
+    }
 }
 
 /// Una vista aportada por un plugin, lista para un `ForEach`.

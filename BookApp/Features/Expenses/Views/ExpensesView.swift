@@ -43,7 +43,7 @@ struct ExpensesView: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(book.title.isEmpty ? "Sin título" : book.title).font(.subheadline.weight(.semibold))
                                         if let exp {
-                                            Text("Año \(exp.purchaseYear)").font(.caption).foregroundColor(.secondary)
+                                            Text("Año " + String(exp.purchaseYear)).font(.caption).foregroundColor(.secondary)
                                         }
                                     }
                                     Spacer()
@@ -69,7 +69,7 @@ struct ExpensesView: View {
                             ForEach(summaries) { s in
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
-                                        Label("\(s.year)", systemImage: "calendar").font(.subheadline.weight(.semibold))
+                                        Label(String(s.year), systemImage: "calendar").font(.subheadline.weight(.semibold))
                                         Spacer()
                                         Text("\(s.bookCount) \(s.bookCount == 1 ? "libro" : "libros")").font(.caption).foregroundColor(.secondary)
                                         Text(BookExpense.formatCurrency(s.totalAmount)).font(.subheadline.weight(.bold))
@@ -129,7 +129,7 @@ struct ExpensesView: View {
                 } else {
                     ForEach(plugin.yearlySummaries) { s in
                         HStack {
-                            Label("\(s.year)", systemImage: "calendar")
+                            Label(String(s.year), systemImage: "calendar")
                             Spacer()
                             Text("\(s.bookCount) \(s.bookCount == 1 ? "libro" : "libros")").bookCaption()
                             Text(BookExpense.formatCurrency(s.totalAmount)).bold()

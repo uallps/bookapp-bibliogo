@@ -10,15 +10,28 @@ final class ExportPlugin: ViewPlugin {
     var includeCSV = true
     var includeMarkdown = false
 
+    /// El ajuste «Mostrar exportación». Es del plugin, no de AppConfig.
+    var showExport: Bool {
+        didSet {
+            defaults.set(showExport, forKey: Self.showExportKey)
+            defaults.synchronize()
+        }
+    }
+
     private(set) var lastExportedURLs: [URL] = []
     private(set) var lastPreview = ""
     private(set) var statusMessage: String?
     private(set) var isError = false
 
     @ObservationIgnored private let library: BookListViewModel
+    @ObservationIgnored private let defaults: UserDefaults
 
-    init(library: BookListViewModel) {
+    private static let showExportKey = "showExport"
+
+    init(library: BookListViewModel, defaults: UserDefaults = .standard) {
         self.library = library
+        self.defaults = defaults
+        showExport = defaults.object(forKey: Self.showExportKey) as? Bool ?? true
     }
 
     var bookCount: Int { library.books.count }
@@ -67,9 +80,23 @@ final class ExportPlugin: ViewPlugin {
 
     // MARK: - ViewPlugin
 
+    var isEnabled: Bool { showExport }
+
     func bookRowView(for book: Book) -> EmptyView { EmptyView() }
     func bookDetailView(for book: Book) -> EmptyView { EmptyView() }
-    func settingsView() -> EmptyView { EmptyView() }
+
+    func settingsView() -> some View {
+        FeatureToggle(
+            title: "Mostrar exportación",
+            subtitle: "Exportar la biblioteca a CSV y Markdown",
+            systemImage: screenSystemImage,
+            isOn: Binding(
+                get: { self.showExport },
+                set: { self.showExport = $0 }
+            )
+        )
+    }
+
     func libraryView() -> EmptyView { EmptyView() }
 
     var screenTitle: String? { "Exportar" }

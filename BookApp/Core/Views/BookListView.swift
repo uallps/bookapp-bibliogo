@@ -239,7 +239,7 @@ struct BookListView: View {
 
         return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 16) {
-                BookCoverView(title: book.title, author: book.author, width: 78, height: 112)
+                BookCoverView(bookID: book.id, title: book.title, author: book.author, width: 78, height: 112)
 
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {

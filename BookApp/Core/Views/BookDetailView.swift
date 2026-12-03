@@ -74,7 +74,7 @@ struct BookDetailView: View {
     private var heroHeaderCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 16) {
-                BookCoverView(title: book.title, author: book.author, width: 84, height: 122)
+                BookCoverView(bookID: book.id, title: book.title, author: book.author, width: 84, height: 122)
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(book.title.isEmpty ? "Sin título" : book.title)

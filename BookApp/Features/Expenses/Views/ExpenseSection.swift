@@ -43,7 +43,7 @@ struct ExpenseSection: View {
                     .padding(9)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Color.bookBackground(for: colorScheme)))
                     .onChange(of: priceText) { _, _ in applyPrice() }
-                Stepper("Año \(year)", value: yearBinding, in: 1950...2100)
+                Stepper("Año " + String(year), value: yearBinding, in: 1950...2100)
             }
             if expense != nil {
                 Button("Quitar precio", role: .destructive, action: clear)
@@ -57,13 +57,13 @@ struct ExpenseSection: View {
     private var openUISection: some View {
         Section(header: Text("Gasto en el libro")) {
             TextField("Precio (€)", text: $priceText)
-            Stepper("Año de compra: \(year)", value: yearBinding, in: 1950...2100)
+            Stepper("Año de compra: " + String(year), value: yearBinding, in: 1950...2100)
             HStack(spacing: 12) {
                 Button("Guardar precio", action: applyPrice)
                 if expense != nil { Button("Quitar precio", action: clear) }
             }
             if let expense {
-                Text("Guardado: \(BookExpense.formatCurrency(expense.price)) (\(expense.purchaseYear))")
+                Text("Guardado: " + BookExpense.formatCurrency(expense.price) + " (" + String(expense.purchaseYear) + ")")
                     .bookCaption()
             }
         }

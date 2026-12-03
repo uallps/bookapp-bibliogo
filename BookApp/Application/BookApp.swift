@@ -24,6 +24,14 @@ struct BookApp: App {
         // O6 Sagas y series: libros agrupados en orden y cuál toca leer después.
         PluginRegistry.shared.register(SagaPlugin(library: viewModel))
 #endif
+#if Portadas
+        // O7 Foto de la portada: portadas personalizadas o buscadas en internet.
+        PluginRegistry.shared.register(BookCoversPlugin())
+#endif
+#if ColaLectura
+        // O8 Cola de lectura: orden de los próximos libros.
+        PluginRegistry.shared.register(ReadingQueuePlugin(library: viewModel))
+#endif
 #if Exportacion
         // O9 Exportación: exportación a CSV y Markdown.
         PluginRegistry.shared.register(ExportPlugin(library: viewModel))
