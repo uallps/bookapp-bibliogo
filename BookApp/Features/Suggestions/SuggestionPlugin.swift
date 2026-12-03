@@ -54,15 +54,28 @@ final class SuggestionPlugin: DataPlugin, ViewPlugin {
         return current
     }
 
-    /// Calcula la sugerencia una sola vez si no hay ninguna válida (al entrar en la pantalla).
+    /// Calcula la sugerencia al entrar en la pantalla.
+    /// Si O8 Cola de lectura está en el producto y tiene algún libro pendiente, propone
+    /// siempre el primero de la cola; si no, mantiene la sugerencia actual o usa la estrategia XOR.
     func ensureSuggestion() {
+        if let queued = firstQueuedBookSuggestion() {
+            currentSuggestion = queued
+            return
+        }
         if displayedSuggestion == nil {
-            suggestNext(avoidCurrent: false)
+            suggestNext(avoidCurrent: false, preferQueue: false)
         }
     }
 
-    /// Genera una nueva sugerencia (evitando repetir la actual cuando hay más de un pendiente).
-    func suggestNext(avoidCurrent: Bool = true) {
+    /// Genera una nueva sugerencia.
+    /// - Parameters:
+    ///   - avoidCurrent: evita repetir el libro actual cuando hay más de un pendiente.
+    ///   - preferQueue: si es `true` y O8 Cola de lectura tiene libros, propone el primero de la cola.
+    func suggestNext(avoidCurrent: Bool = true, preferQueue: Bool = false) {
+        if preferQueue, let queued = firstQueuedBookSuggestion() {
+            currentSuggestion = queued
+            return
+        }
         let excludedID = avoidCurrent ? currentSuggestion?.book.id : nil
         currentSuggestion = strategy.suggest(
             from: library.books,
@@ -75,7 +88,30 @@ final class SuggestionPlugin: DataPlugin, ViewPlugin {
     /// Marca el libro sugerido como «Leyendo» y actualiza la sugerencia.
     func startReading(_ book: Book) {
         library.advanceStatus(id: book.id)
-        suggestNext(avoidCurrent: false)
+        suggestNext(avoidCurrent: false, preferQueue: true)
+    }
+
+    /// Interacción con O8 Cola de lectura: cuando ambos traits están en el mismo producto
+    /// y la cola está activa y no vacía, propone su primer libro pendiente.
+    private func firstQueuedBookSuggestion() -> BookSuggestion? {
+#if ColaLectura
+        guard let queuePlugin = PluginRegistry.shared.plugins.first(where: { $0 is ReadingQueuePlugin }) as? ReadingQueuePlugin,
+              queuePlugin.isEnabled,
+              let nextBook = queuePlugin.nextBook(in: library.books),
+              nextBook.status == .pendiente else {
+            return nil
+        }
+        let pages = library.progress.first(where: { $0.bookID == nextBook.id && $0.totalPages > 0 })?.totalPages
+        let estimate = pages.map { RandomSuggestionStrategy.formatReadingTime(pages: $0) }
+        return BookSuggestion(
+            book: nextBook,
+            totalPages: pages,
+            reason: "Es el primer libro de tu cola de lectura.",
+            estimatedReadingTime: estimate
+        )
+#else
+        return nil
+#endif
     }
 
     // MARK: - DataPlugin: el registro nos avisa de lo que pasa con los libros
