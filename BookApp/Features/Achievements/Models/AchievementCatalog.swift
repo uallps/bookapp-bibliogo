@@ -219,6 +219,54 @@ enum AchievementCatalog {
         }
 #endif
 
+        // MARK: - O3 Importación
+#if Importacion
+        if let importPlugin = plugin(ofType: ImportPlugin.self), importPlugin.isEnabled {
+            let didImport = !(importPlugin.isError) && (importPlugin.statusMessage?.hasPrefix("Importados") == true)
+            results.append(AchievementStatus(
+                definition: AchievementDefinition(
+                    id: "o3_first_import",
+                    title: "Nueva estantería",
+                    description: "Importa libros desde un fichero CSV.",
+                    systemImage: "square.and.arrow.down.fill",
+                    feature: .libraryImport,
+                    target: 1
+                ),
+                current: didImport ? 1 : 0
+            ))
+        }
+#endif
+
+        // MARK: - O4 Resumen anual
+#if ResumenAnual
+        if let annualPlugin = plugin(ofType: AnnualSummaryPlugin.self), annualPlugin.isEnabled {
+            let recordCount = annualPlugin.records.count
+            results.append(AchievementStatus(
+                definition: AchievementDefinition(
+                    id: "o4_annual_record",
+                    title: "Año lector",
+                    description: "Registra al menos un libro terminado en tu resumen anual.",
+                    systemImage: "calendar.badge.checkmark",
+                    feature: .annualSummary,
+                    target: 1
+                ),
+                current: recordCount
+            ))
+
+            results.append(AchievementStatus(
+                definition: AchievementDefinition(
+                    id: "o4_three_annual_records",
+                    title: "Temporada redonda",
+                    description: "Completa 3 lecturas con fecha registrada.",
+                    systemImage: "calendar",
+                    feature: .annualSummary,
+                    target: 3
+                ),
+                current: recordCount
+            ))
+        }
+#endif
+
         // MARK: - O5 Autores
 #if Autores
         if let authorPlugin = plugin(ofType: AuthorPlugin.self), authorPlugin.isEnabled {
@@ -313,6 +361,55 @@ enum AchievementCatalog {
                     target: 2
                 ),
                 current: queuePlugin.data.orderedBookIDs.count
+            ))
+        }
+#endif
+
+        // MARK: - O9 Exportación
+#if Exportacion
+        if let exportPlugin = plugin(ofType: ExportPlugin.self), exportPlugin.isEnabled {
+            results.append(AchievementStatus(
+                definition: AchievementDefinition(
+                    id: "o9_first_export",
+                    title: "Copia de seguridad",
+                    description: "Exporta tu biblioteca a CSV o Markdown.",
+                    systemImage: "square.and.arrow.up.fill",
+                    feature: .export,
+                    target: 1
+                ),
+                current: exportPlugin.lastExportedURLs.isEmpty ? 0 : 1
+            ))
+        }
+#endif
+
+        // MARK: - O10 Gasto en libros
+#if Gastos
+        if let expensePlugin = plugin(ofType: ExpensePlugin.self), expensePlugin.isEnabled {
+            let expenseCount = expensePlugin.expenses.count
+            let totalSpent = Int(expensePlugin.expenses.reduce(0) { $0 + max(0, $1.price) })
+
+            results.append(AchievementStatus(
+                definition: AchievementDefinition(
+                    id: "o10_first_expense",
+                    title: "Presupuesto lector",
+                    description: "Registra el precio de al menos un libro.",
+                    systemImage: "eurosign.circle.fill",
+                    feature: .expenses,
+                    target: 1
+                ),
+                current: expenseCount
+            ))
+
+            results.append(AchievementStatus(
+                definition: AchievementDefinition(
+                    id: "o10_fifty_spent",
+                    title: "Inversión cultural",
+                    description: "Alcanza 50 € invertidos en tus libros.",
+                    systemImage: "banknote.fill",
+                    feature: .expenses,
+                    target: 50
+                ),
+                current: totalSpent
             ))
         }
 #endif
