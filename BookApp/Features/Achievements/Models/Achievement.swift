@@ -11,10 +11,14 @@ enum AchievementFeature: String, CaseIterable, Identifiable {
     case ratings = "Valoraciones"
     case statistics = "Estadísticas"
     case suggestions = "Sugerencias"
+    case libraryImport = "Importación"
+    case annualSummary = "Resumen anual"
     case authors = "Autores"
     case sagas = "Sagas"
     case covers = "Portadas"
     case readingQueue = "Cola de lectura"
+    case export = "Exportación"
+    case expenses = "Gastos"
     case achievements = "Logros"
 
     var id: String { rawValue }
