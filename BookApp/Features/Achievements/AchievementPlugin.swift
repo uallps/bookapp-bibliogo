@@ -3,11 +3,18 @@ import SwiftUI
 import Observation
 
 /// Plugin de O2 Logros e insignias (trait `Logros`).
+/// - Guarda en `achievements.json` los identificadores de los logros desbloqueados
+///   para que un logro ya conseguido no vuelva a bloquearse aunque cambien los datos.
 /// - Evalúa logros únicamente para las características incluidas y activas en el producto.
 /// - Como plugin de vista, aporta su pantalla «Logros» en la barra lateral y su ajuste en Ajustes.
 @Observable
 final class AchievementPlugin: DataPlugin, ViewPlugin {
     let name = "Logros e insignias"
+
+    /// Identificadores de logros desbloqueados persistidos en `achievements.json`.
+    private(set) var data = AchievementData() {
+        didSet { save() }
+    }
 
     /// Filtro de característica seleccionado en la pantalla de logros (nil = todas).
     var selectedFeatureFilter: AchievementFeature?
@@ -24,24 +31,45 @@ final class AchievementPlugin: DataPlugin, ViewPlugin {
 
     @ObservationIgnored private let config: AppConfig
     @ObservationIgnored private let library: BookListViewModel
+    @ObservationIgnored private let storageProvider: AchievementStorageProvider
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var loaded = false
 
     private static let showAchievementsKey = "showAchievements"
 
     init(
         config: AppConfig,
         library: BookListViewModel,
+        storageProvider: AchievementStorageProvider = JSONAchievementStorageProvider(),
         defaults: UserDefaults = .standard
     ) {
         self.config = config
         self.library = library
+        self.storageProvider = storageProvider
         self.defaults = defaults
         showAchievements = defaults.object(forKey: Self.showAchievementsKey) as? Bool ?? true
+        Task { await loadAchievements() }
+    }
+
+    /// Carga los logros guardados la primera vez y registra los que ya se cumplan.
+    func loadAchievements() async {
+        guard !loaded else { return }
+        loaded = true
+        do {
+            data = try await storageProvider.loadAchievements()
+        } catch {
+            print("No se han cargado los logros: \(error)")
+        }
+        syncUnlockedAchievements()
     }
 
     /// Todos los logros correspondientes a las características presentes en el producto.
     var achievements: [AchievementStatus] {
-        AchievementCatalog.evaluate(library: library, config: config)
+        AchievementCatalog.evaluate(
+            library: library,
+            config: config,
+            unlockedIDs: data.unlockedIDs
+        )
     }
 
     /// Características que tienen al menos un logro en el producto actual, en orden de aparición.
@@ -74,6 +102,37 @@ final class AchievementPlugin: DataPlugin, ViewPlugin {
     var completionRatio: Double {
         guard totalCount > 0 else { return 0 }
         return Double(unlockedCount) / Double(totalCount)
+    }
+
+    /// Persiste cualquier logro que se haya desbloqueado ahora y aún no estuviera guardado.
+    func syncUnlockedAchievements() {
+        let currentUnlocked = Set(achievements.filter(\.isUnlocked).map(\.id))
+        let newlyUnlocked = currentUnlocked.subtracting(data.unlockedIDs)
+        guard !newlyUnlocked.isEmpty else { return }
+        data.unlockedIDs.formUnion(newlyUnlocked)
+    }
+
+    // MARK: - DataPlugin: registra nuevos desbloqueos ante cambios en el Core
+
+    func didChangeStatus(of book: Book, from oldStatus: ReadingStatus) {
+        syncUnlockedAchievements()
+    }
+
+    func didDeleteBook(id: UUID) {
+        syncUnlockedAchievements()
+    }
+
+    // MARK: - Guardado en segundo plano
+
+    private func save() {
+        let data = data
+        Task {
+            do {
+                try await storageProvider.saveAchievements(data)
+            } catch {
+                print("No se han guardado los logros: \(error)")
+            }
+        }
     }
 
     // MARK: - ViewPlugin: las vistas que el plugin aporta

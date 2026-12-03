@@ -7,7 +7,12 @@ import Foundation
 enum AchievementCatalog {
 
     /// Evalúa todos los logros aplicables al producto y devuelve su estado actual.
-    static func evaluate(library: BookListViewModel, config: AppConfig) -> [AchievementStatus] {
+    /// Un logro figura como desbloqueado si se cumple ahora o si su id ya estaba en `unlockedIDs`.
+    static func evaluate(
+        library: BookListViewModel,
+        config: AppConfig,
+        unlockedIDs: Set<String> = []
+    ) -> [AchievementStatus] {
         var results: [AchievementStatus] = []
 
         // MARK: - Núcleo (Biblioteca)
@@ -312,6 +317,14 @@ enum AchievementCatalog {
         }
 #endif
 
+        results = results.map { status in
+            AchievementStatus(
+                definition: status.definition,
+                current: status.current,
+                isPreviouslyUnlocked: unlockedIDs.contains(status.id)
+            )
+        }
+
         // MARK: - O2 Logros (meta-logro)
         let unlockedSoFar = results.filter(\.isUnlocked).count
         results.append(AchievementStatus(
@@ -323,7 +336,8 @@ enum AchievementCatalog {
                 feature: .achievements,
                 target: 5
             ),
-            current: unlockedSoFar
+            current: unlockedSoFar,
+            isPreviouslyUnlocked: unlockedIDs.contains("o2_collector")
         ))
 
         return results

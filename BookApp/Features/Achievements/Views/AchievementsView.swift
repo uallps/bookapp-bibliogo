@@ -26,8 +26,10 @@ struct AchievementsView: View {
     var body: some View {
 #if !canImport(SwiftOpenUI)
         appleAchievementsBody
+            .onAppear { plugin.syncUnlockedAchievements() }
 #else
         openUIAchievementsBody
+            .onAppear { plugin.syncUnlockedAchievements() }
 #endif
     }
 

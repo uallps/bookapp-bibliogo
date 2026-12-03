@@ -34,19 +34,28 @@ struct AchievementDefinition: Identifiable {
 struct AchievementStatus: Identifiable {
     let definition: AchievementDefinition
     let current: Int
+    let isPreviouslyUnlocked: Bool
+
+    init(definition: AchievementDefinition, current: Int, isPreviouslyUnlocked: Bool = false) {
+        self.definition = definition
+        self.current = current
+        self.isPreviouslyUnlocked = isPreviouslyUnlocked
+    }
 
     var id: String { definition.id }
     var target: Int { definition.target }
-    var isUnlocked: Bool { current >= target }
+    /// Un logro cuenta como desbloqueado si se cumple ahora o ya se cumplió antes.
+    var isUnlocked: Bool { isPreviouslyUnlocked || current >= target }
 
     /// Avance acotado entre 0 y 1 para barras de progreso.
     var progressRatio: Double {
-        guard target > 0 else { return 1 }
+        if isUnlocked { return 1.0 }
+        guard target > 0 else { return 1.0 }
         return min(1.0, max(0.0, Double(current) / Double(target)))
     }
 
     var clampedCurrent: Int {
-        min(current, target)
+        isUnlocked ? target : min(current, target)
     }
 }
 #endif
