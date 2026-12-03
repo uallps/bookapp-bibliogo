@@ -44,6 +44,10 @@ struct BookApp: App {
         // O3 Importación: libros desde un CSV como el que genera la exportación.
         PluginRegistry.shared.register(ImportPlugin(library: viewModel))
 #endif
+#if ResumenAnual
+        // O4 Resumen anual: libros terminados, páginas y lo más destacado de un año.
+        PluginRegistry.shared.register(AnnualSummaryPlugin(library: viewModel))
+#endif
         _config = State(wrappedValue: config)
         _viewModel = State(wrappedValue: viewModel)
     }
