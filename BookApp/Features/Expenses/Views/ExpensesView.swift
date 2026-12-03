@@ -4,7 +4,6 @@ import SwiftUI
 /// O10 Gasto en libros: precio de cada libro, gasto total, gasto medio y gasto por año.
 struct ExpensesView: View {
     let plugin: ExpensePlugin
-    let books: [Book]
 #if !canImport(SwiftOpenUI)
     @Environment(\.colorScheme) private var colorScheme
 #endif
@@ -35,10 +34,10 @@ struct ExpensesView: View {
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text("PRECIO POR LIBRO").font(.caption2.weight(.bold)).foregroundColor(.secondary)
-                        if books.isEmpty {
+                        if plugin.books.isEmpty {
                             Text("No hay libros en la biblioteca.").font(.subheadline).foregroundColor(.secondary)
                         } else {
-                            ForEach(books) { book in
+                            ForEach(plugin.books) { book in
                                 let exp = plugin.expense(for: book.id)
                                 HStack {
                                     VStack(alignment: .leading, spacing: 2) {
@@ -103,10 +102,10 @@ struct ExpensesView: View {
     private var openUIBody: some View {
         Form {
             Section(header: Text("Precio por libro")) {
-                if books.isEmpty {
+                if plugin.books.isEmpty {
                     Text("No hay libros en la biblioteca.").bookCaption()
                 } else {
-                    ForEach(books) { book in
+                    ForEach(plugin.books) { book in
                         let exp = plugin.expense(for: book.id)
                         HStack {
                             Text(exp.map { "\(book.title) (\($0.purchaseYear))" } ?? book.title)

@@ -24,6 +24,14 @@ struct BookApp: App {
         // O6 Sagas y series: libros agrupados en orden y cuál toca leer después.
         PluginRegistry.shared.register(SagaPlugin(library: viewModel))
 #endif
+#if Exportacion
+        // O9 Exportación: exportación a CSV y Markdown.
+        PluginRegistry.shared.register(ExportPlugin(library: viewModel))
+#endif
+#if Gastos
+        // O10 Gasto en libros: precio de cada libro y gasto por año.
+        PluginRegistry.shared.register(ExpensePlugin(library: viewModel))
+#endif
         _config = State(wrappedValue: config)
         _viewModel = State(wrappedValue: viewModel)
     }

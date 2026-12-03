@@ -4,7 +4,6 @@ import SwiftUI
 /// O9 Exportación: pantalla para exportar la biblioteca a CSV y/o Markdown (OR).
 struct ExportView: View {
     let plugin: ExportPlugin
-    let viewModel: BookListViewModel
 #if !canImport(SwiftOpenUI)
     @Environment(\.colorScheme) private var colorScheme
 #endif
@@ -39,7 +38,7 @@ struct ExportView: View {
                     }
                     .biblioCard(scheme: colorScheme)
 
-                    Button(action: runExport) {
+                    Button(action: plugin.export) {
                         Label(buttonTitle, systemImage: "square.and.arrow.up")
                             .font(.subheadline.weight(.semibold))
                             .foregroundColor(.white)
@@ -88,7 +87,7 @@ struct ExportView: View {
                 Toggle("Markdown (\(ExportFormat.markdown.filename))", isOn: $plugin.includeMarkdown)
             }
             Section(header: Text("Acción")) {
-                Button(action: runExport) {
+                Button(action: plugin.export) {
                     Label(buttonTitle, systemImage: "square.and.arrow.up")
                 }
                 .disabled(!plugin.canExport)
@@ -109,16 +108,8 @@ struct ExportView: View {
     }
 
     private var buttonTitle: String {
-        let n = viewModel.books.count
+        let n = plugin.bookCount
         return "Exportar \(n) \(n == 1 ? "libro" : "libros")"
-    }
-
-    private func runExport() {
-        let categories = PluginRegistry.shared.plugin(ofType: CategoryPlugin.self)
-        plugin.export(
-            books: viewModel.books, progress: viewModel.progress, reviews: viewModel.reviews,
-            categoriesForBook: { categories?.categories(for: $0).map(\.name) ?? [] }
-        )
     }
 }
 #endif
