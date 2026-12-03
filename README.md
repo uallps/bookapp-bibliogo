@@ -21,6 +21,7 @@ El mismo código de la carpeta `BookApp/` funciona en los tres sistemas:
 | Base: Core y F1–F5 | scheme `BookApp` | `swift run BookApp` |
 | Completo: además, todas las originales | scheme `BookApp Completa` | `swift run --traits Sugerencia,Logros,Importacion,ResumenAnual,Autores,Sagas,Portadas,ColaLectura,Exportacion,Gastos BookApp` |
 | Base y una original concreta | (añadir su condición al target) | `swift run --traits Sagas BookApp` |
+| Sugerencia aleatoria (la otra opción del XOR de O1) | (añadir `Sugerencia SugerenciaAleatoria` al target) | `swift run --traits SugerenciaAleatoria BookApp` |
 
 ## Características
 
@@ -32,7 +33,7 @@ El mismo código de la carpeta `BookApp/` funciona en los tres sistemas:
 | F3 | Categorías | Ídem | Arturo |
 | F4 | Valoraciones | Ídem | Javier |
 | F5 | Estadísticas | Ídem | Iván |
-| O1 | Sugerencia de próxima lectura (XOR: aleatoria / por tiempo y extensión) | Trait `Sugerencia` | Sergio |
+| O1 | Sugerencia de próxima lectura (XOR: aleatoria / por tiempo y extensión) | Trait `Sugerencia`; con `SugerenciaAleatoria`, la aleatoria | Sergio |
 | O2 | Logros e insignias: solo aparecen los de las características incluidas en el producto | Trait `Logros` | Sergio |
 | O3 | Importación de libros desde CSV, con el mismo formato que la exportación | Trait `Importacion` | Hugo |
 | O4 | Resumen anual: libros terminados, páginas y lo más destacado de un año | Trait `ResumenAnual` | Hugo |
