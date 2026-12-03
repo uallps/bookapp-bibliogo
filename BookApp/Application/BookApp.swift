@@ -2,166 +2,167 @@ import SwiftUI
 
 @main
 struct BookApp: App {
-    /// Una sola configuración para toda la app: la comparten Biblioteca y Ajustes.
-    @State private var config = AppConfig()
-    @State private var viewModel = BookListViewModel()
+    /// Una sola configuración para toda la app: la comparten Biblioteca, Ajustes y los plugins.
+    @State private var config: AppConfig
+    @State private var viewModel: BookListViewModel
     @State private var selection: String? = "biblioteca"
-    /// F3 Categorías: plugin común, se crea y se registra siempre (sin trait).
-    @State private var categories: CategoryPlugin
 
     /// Los plugins se crean y se registran una sola vez, al arrancar la app.
+    /// Es el único sitio del código que nombra cada plugin.
     init() {
-        let categories = CategoryPlugin()
-        PluginRegistry.shared.register(categories)
-        _categories = State(wrappedValue: categories)
-#if Exportacion
-        PluginRegistry.shared.register(ExportPlugin())
+        let config = AppConfig()
+        // La biblioteca: los plugins que necesitan los libros (o cambiarlos) la reciben al crearse.
+        let viewModel = BookListViewModel()
+        // F3 Categorías: plugin común, se registra siempre (sin trait).
+        PluginRegistry.shared.register(CategoryPlugin(config: config))
+        // Las originales se registran aquí, cada una dentro de su trait:
+#if Autores
+        // O5 Autores: fichas de autor y filtro por autor.
+        PluginRegistry.shared.register(AuthorPlugin(config: config, library: viewModel))
 #endif
-#if Gastos
-        PluginRegistry.shared.register(ExpensePlugin())
+#if Sagas
+        // O6 Sagas y series: libros agrupados en orden y cuál toca leer después.
+        PluginRegistry.shared.register(SagaPlugin(library: viewModel))
 #endif
-    }
-
-    private var navPlugins: [NavigationPlugin] {
-        PluginRegistry.shared.navigationPlugins
+        _config = State(wrappedValue: config)
+        _viewModel = State(wrappedValue: viewModel)
     }
 
     var body: some Scene {
         WindowGroup {
-            rootContent
-                .environment(config)
-                .environment(categories)
-        }
-#if os(macOS)
-        .defaultSize(width: 1060, height: 740)
-#endif
-    }
-
-    @ViewBuilder
-    private var rootContent: some View {
 #if os(iOS)
-        TabView {
-            BookListView(viewModel: viewModel)
-                .tabItem { Label("Biblioteca", systemImage: "books.vertical.fill") }
-            NavigationStack {
-                StatisticsView(statistics: viewModel.statistics)
-            }
-            .tabItem { Label("Hábitos", systemImage: "leaf.fill") }
-            ForEach(Array(navPlugins.enumerated()), id: \.offset) { _, plugin in
-                NavigationStack {
-                    plugin.makeDestination(viewModel: viewModel)
-                }
-                .tabItem { Label(plugin.title, systemImage: plugin.appleIcon) }
-            }
-            NavigationStack {
-                SettingsView()
-            }
-            .tabItem { Label("Ajustes", systemImage: "slider.horizontal.3") }
-        }
-        .tint(Color.bookAccent)
-#elseif os(macOS)
-        NavigationSplitView {
-            List(selection: $selection) {
-                Section {
-                    HStack(spacing: 10) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(Color.bookAccent)
-                                .frame(width: 30, height: 30)
-                            Image(systemName: "book.pages.fill")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(.white)
-                        }
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("BiblioGo")
-                                .font(.system(.headline, design: .serif))
-                            Text("Espacio sereno")
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    .padding(.vertical, 6)
-                }
-
-                Section("Explorar") {
-                    NavigationLink(value: "biblioteca") {
-                        Label("Biblioteca", systemImage: "books.vertical.fill")
-                    }
-                    NavigationLink(value: "estadisticas") {
-                        Label("Hábitos", systemImage: "leaf.fill")
-                    }
-                    ForEach(Array(navPlugins.enumerated()), id: \.offset) { _, plugin in
-                        NavigationLink(value: plugin.navigationID) {
-                            Label(plugin.title, systemImage: plugin.appleIcon)
-                        }
-                    }
-                    NavigationLink(value: "ajustes") {
-                        Label("Ajustes", systemImage: "slider.horizontal.3")
-                    }
-                }
-            }
-            .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 270)
-        } detail: {
-            switch selection {
-            case "biblioteca":
+            TabView {
                 BookListView(viewModel: viewModel)
-            case "estadisticas":
+                    .tabItem { Label("Biblioteca", systemImage: "books.vertical.fill") }
                 NavigationStack {
                     StatisticsView(statistics: viewModel.statistics)
                 }
-            case "ajustes":
+                .tabItem { Label("Hábitos", systemImage: "leaf.fill") }
+                // Las pantallas propias de los plugins activos.
+                ForEach(PluginRegistry.shared.screens()) { screen in
+                    NavigationStack {
+                        screen.view
+                    }
+                    .tabItem { Label(screen.title, systemImage: screen.systemImage) }
+                }
                 NavigationStack {
                     SettingsView()
                 }
-            default:
-                if let plugin = navPlugins.first(where: { $0.navigationID == selection }) {
-                    NavigationStack {
-                        plugin.makeDestination(viewModel: viewModel)
+                .tabItem { Label("Ajustes", systemImage: "slider.horizontal.3") }
+            }
+            .environment(config)
+            .tint(Color.bookAccent)
+#elseif os(macOS)
+            NavigationSplitView {
+                List(selection: $selection) {
+                    Section {
+                        HStack(spacing: 10) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(Color.bookAccent)
+                                    .frame(width: 30, height: 30)
+                                Image(systemName: "book.pages.fill")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundColor(.white)
+                            }
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("BiblioGo")
+                                    .font(.system(.headline, design: .serif))
+                                Text("Espacio sereno")
+                                    .font(.caption2)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                        .padding(.vertical, 6)
                     }
-                } else {
+
+                    Section("Explorar") {
+                        NavigationLink(value: "biblioteca") {
+                            Label("Biblioteca", systemImage: "books.vertical.fill")
+                        }
+                        NavigationLink(value: "estadisticas") {
+                            Label("Hábitos", systemImage: "leaf.fill")
+                        }
+                        // Las pantallas propias de los plugins activos.
+                        ForEach(PluginRegistry.shared.screens()) { screen in
+                            NavigationLink(value: screen.tag) {
+                                Label(screen.title, systemImage: screen.systemImage)
+                            }
+                        }
+                        NavigationLink(value: "ajustes") {
+                            Label("Ajustes", systemImage: "slider.horizontal.3")
+                        }
+                    }
+                }
+                .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 270)
+            } detail: {
+                switch selection {
+                case "biblioteca":
                     BookListView(viewModel: viewModel)
-                }
-            }
-        }
-        .tint(Color.bookAccent)
-#else
-        NavigationSplitView {
-            List(selection: $selection) {
-                NavigationLink(value: "biblioteca") {
-                    Label("Biblioteca", systemImage: "books.vertical")
-                }
-                NavigationLink(value: "estadisticas") {
-                    Label("Estadísticas", systemImage: "checklist")
-                }
-                ForEach(Array(navPlugins.enumerated()), id: \.offset) { _, plugin in
-                    NavigationLink(value: plugin.navigationID) {
-                        Label(plugin.title, systemImage: plugin.openUIIcon)
-                    }
-                }
-                NavigationLink(value: "ajustes") {
-                    Label("Ajustes", systemImage: "gearshape")
-                }
-            }
-        } detail: {
-            switch selection {
-            case "biblioteca":
-                BookListView(viewModel: viewModel)
-            case "estadisticas":
-                NavigationStack {
-                    StatisticsView(statistics: viewModel.statistics)
-                }
-            case "ajustes":
-                SettingsView()
-            default:
-                if let plugin = navPlugins.first(where: { $0.navigationID == selection }) {
+                case "estadisticas":
                     NavigationStack {
-                        plugin.makeDestination(viewModel: viewModel)
+                        StatisticsView(statistics: viewModel.statistics)
                     }
-                } else {
-                    Text("Elige una opción")
+                case "ajustes":
+                    NavigationStack {
+                        SettingsView()
+                    }
+                default:
+                    if let screen = PluginRegistry.shared.screen(tag: selection) {
+                        NavigationStack {
+                            screen.view
+                        }
+                    } else {
+                        BookListView(viewModel: viewModel)
+                    }
                 }
             }
+            .environment(config)
+            .tint(Color.bookAccent)
+#else
+            NavigationSplitView {
+                List(selection: $selection) {
+                    NavigationLink(value: "biblioteca") {
+                        Label("Biblioteca", systemImage: "books.vertical")
+                    }
+                    NavigationLink(value: "estadisticas") {
+                        Label("Estadísticas", systemImage: "checklist")
+                    }
+                    // Las pantallas propias de los plugins activos.
+                    ForEach(PluginRegistry.shared.screens()) { screen in
+                        NavigationLink(value: screen.tag) {
+                            Label(screen.title, systemImage: screen.systemImage)
+                        }
+                    }
+                    NavigationLink(value: "ajustes") {
+                        Label("Ajustes", systemImage: "gearshape")
+                    }
+                }
+            } detail: {
+                switch selection {
+                case "biblioteca":
+                    BookListView(viewModel: viewModel)
+                case "estadisticas":
+                    NavigationStack {
+                        StatisticsView(statistics: viewModel.statistics)
+                    }
+                case "ajustes":
+                    SettingsView()
+                default:
+                    if let screen = PluginRegistry.shared.screen(tag: selection) {
+                        NavigationStack {
+                            screen.view
+                        }
+                    } else {
+                        Text("Elige una opción")
+                    }
+                }
+            }
+            .environment(config)
+#endif
         }
+#if os(macOS)
+        .defaultSize(width: 1060, height: 740)
 #endif
     }
 }
