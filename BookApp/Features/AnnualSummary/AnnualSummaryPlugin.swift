@@ -93,6 +93,54 @@ final class AnnualSummaryPlugin: DataPlugin, ViewPlugin {
         )
     }
 
+    /// Cifras del año que aportan otras originales si están en el producto y activas.
+    /// Cada una va en su #if: sin ese trait, el resumen compila y no la muestra.
+    var extras: [AnnualSummary.Extra] {
+        var extras: [AnnualSummary.Extra] = []
+#if Gastos
+        // O10 Gasto en libros: lo gastado en libros comprados ese año.
+        if let expensePlugin = plugin(ofType: ExpensePlugin.self), expensePlugin.isEnabled {
+            extras.append(AnnualSummary.Extra(
+                id: "gastos",
+                label: "Gasto en libros",
+                value: BookExpense.formatCurrency(expensePlugin.totalSpent(in: selectedYear)),
+                systemImage: "eurosign.circle"
+            ))
+        }
+#endif
+#if Sagas
+        // O6 Sagas y series: las sagas cuyo último libro se terminó ese año.
+        if let sagaPlugin = plugin(ofType: SagaPlugin.self), sagaPlugin.isEnabled {
+            let names = sagasCompleted(in: selectedYear, sagaPlugin: sagaPlugin).map(\.name)
+            extras.append(AnnualSummary.Extra(
+                id: "sagas",
+                label: names.count == 1 ? "Saga terminada" : "Sagas terminadas",
+                value: names.isEmpty ? "Ninguna" : names.joined(separator: ", "),
+                systemImage: "books.vertical"
+            ))
+        }
+#endif
+        return extras
+    }
+
+#if Sagas
+    /// Sagas con todos sus libros terminados cuyo último libro (con fecha conocida)
+    /// se terminó en ese año.
+    private func sagasCompleted(in year: Int, sagaPlugin: SagaPlugin) -> [Saga] {
+        sagaPlugin.completedSagas(books: library.books).filter { saga in
+            let dates = sagaPlugin.progress(of: saga).books.compactMap { finishDate(for: $0.id) }
+            guard let last = dates.max() else { return false }
+            return calendar.component(.year, from: last) == year
+        }
+    }
+#endif
+
+    /// Otro plugin registrado, para leer sus datos. Se busca en el registro (no se recibe
+    /// en el init), así el resumen no depende del orden en que se registran.
+    private func plugin<T>(ofType type: T.Type) -> T? {
+        PluginRegistry.shared.plugins.lazy.compactMap { $0 as? T }.first
+    }
+
     /// Los años que se pueden ver: los que tienen algún libro terminado y el actual.
     var years: [Int] {
         AnnualSummary.years(in: records, currentYear: calendar.component(.year, from: Date()), calendar: calendar)

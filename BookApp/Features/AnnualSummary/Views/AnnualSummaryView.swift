@@ -13,10 +13,11 @@ struct AnnualSummaryView: View {
     var body: some View {
         let summary = plugin.summary
         let withoutDate = plugin.booksWithoutDate
+        let extras = plugin.extras
 #if !canImport(SwiftOpenUI)
-        return appleBody(summary: summary, withoutDate: withoutDate)
+        return appleBody(summary: summary, withoutDate: withoutDate, extras: extras)
 #else
-        return openUIBody(summary: summary, withoutDate: withoutDate)
+        return openUIBody(summary: summary, withoutDate: withoutDate, extras: extras)
 #endif
     }
 
@@ -58,7 +59,7 @@ struct AnnualSummaryView: View {
 #if !canImport(SwiftOpenUI)
     // MARK: - Apple
 
-    private func appleBody(summary: AnnualSummary, withoutDate: [Book]) -> some View {
+    private func appleBody(summary: AnnualSummary, withoutDate: [Book], extras: [AnnualSummary.Extra]) -> some View {
         ZStack {
             Color.bookBackground(for: colorScheme)
                 .ignoresSafeArea()
@@ -70,6 +71,10 @@ struct AnnualSummaryView: View {
 
                     if let best = summary.bestRated {
                         appleBestRated(best)
+                    }
+
+                    if !extras.isEmpty {
+                        appleExtras(extras)
                     }
 
                     if summary.months.isEmpty {
@@ -212,6 +217,32 @@ struct AnnualSummaryView: View {
         .biblioCard(scheme: colorScheme, cornerRadius: 18, padding: 16)
     }
 
+    /// Lo que aportan otras originales (gasto del año, sagas terminadas...).
+    private func appleExtras(_ extras: [AnnualSummary.Extra]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("TAMBIÉN ESTE AÑO")
+                .font(.caption2.weight(.bold))
+                .tracking(1.1)
+                .foregroundColor(.secondary)
+            ForEach(extras) { extra in
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: extra.systemImage)
+                        .font(.subheadline)
+                        .foregroundColor(Color.bookAccentAdaptive(for: colorScheme))
+                        .frame(width: 22)
+                    Text(verbatim: extra.label)
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    Spacer(minLength: 12)
+                    Text(verbatim: extra.value)
+                        .font(.subheadline.weight(.semibold))
+                        .multilineTextAlignment(.trailing)
+                }
+            }
+        }
+        .biblioCard(scheme: colorScheme, cornerRadius: 18, padding: 18)
+    }
+
     private func appleMonths(_ summary: AnnualSummary) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("MES A MES")
@@ -272,7 +303,7 @@ struct AnnualSummaryView: View {
 
     // MARK: - Linux y Windows
 
-    private func openUIBody(summary: AnnualSummary, withoutDate: [Book]) -> some View {
+    private func openUIBody(summary: AnnualSummary, withoutDate: [Book], extras: [AnnualSummary.Extra]) -> some View {
         Form {
             Section(header: Text("Año")) {
                 HStack(spacing: 12) {
@@ -293,6 +324,9 @@ struct AnnualSummaryView: View {
                 Text("Mes más lector: " + busiestMonthText(summary))
                 if let best = summary.bestRated {
                     Text("Mejor valorado: " + best.book.title + " (" + ratingText(best.rating) + ")")
+                }
+                ForEach(extras) { extra in
+                    Text(extra.label + ": " + extra.value)
                 }
             }
 
