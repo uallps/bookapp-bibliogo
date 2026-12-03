@@ -42,6 +42,9 @@ struct BookDetailView: View {
                     if let categories {
                         categories
                     }
+                    ForEach(Array(PluginRegistry.shared.detailPlugins.enumerated()), id: \.offset) { _, plugin in
+                        plugin.makeDetailSection(for: book)
+                    }
                     NotesSection(notes: $notes, bookID: book.id)
                     RatingsSection(reviews: $reviews, bookID: book.id)
                 }
@@ -204,6 +207,9 @@ struct BookDetailView: View {
             RatingsSection(reviews: $reviews, bookID: book.id)
             if let categories {
                 categories
+            }
+            ForEach(Array(PluginRegistry.shared.detailPlugins.enumerated()), id: \.offset) { _, plugin in
+                plugin.makeDetailSection(for: book)
             }
         }
         .navigationTitle(book.title)

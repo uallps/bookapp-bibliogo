@@ -17,9 +17,29 @@ final class PluginRegistry {
         print("Plugin registrado: \(plugin.name)")
     }
 
+    /// Devuelve el primer plugin registrado de un tipo concreto.
+    func plugin<T>(ofType type: T.Type) -> T? {
+        plugins.compactMap { $0 as? T }.first
+    }
+
     /// Los plugins que quieren saber qué pasa con los libros.
     private var dataPlugins: [DataPlugin] {
         plugins.compactMap { $0 as? DataPlugin }
+    }
+
+    /// Plugins que aportan una pantalla principal en la navegación.
+    var navigationPlugins: [NavigationPlugin] {
+        plugins.compactMap { $0 as? NavigationPlugin }
+    }
+
+    /// Plugins que aportan una sección al detalle del libro.
+    var detailPlugins: [BookDetailPlugin] {
+        plugins.compactMap { $0 as? BookDetailPlugin }
+    }
+
+    /// Plugins que aportan una etiqueta a cada fila de la biblioteca.
+    var rowPlugins: [BookRowPlugin] {
+        plugins.compactMap { $0 as? BookRowPlugin }
     }
 
     /// Avisa a los plugins de datos de que un libro se va a borrar.

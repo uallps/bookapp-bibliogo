@@ -13,6 +13,10 @@ struct BookRowView: View {
     /// F3 Categorías: por ejemplo "Novela · Clásicos". nil si no hay o no se muestran.
     var categoryText: String? = nil
 
+    private var pluginBadges: [String] {
+        PluginRegistry.shared.rowPlugins.compactMap { $0.rowBadgeText(for: book) }
+    }
+
 #if !canImport(SwiftOpenUI)
     @Environment(\.colorScheme) private var colorScheme
 #endif
@@ -57,6 +61,17 @@ struct BookRowView: View {
                             Capsule()
                                 .fill(Color.bookStarSurface(for: colorScheme))
                         )
+                    }
+                    ForEach(pluginBadges, id: \.self) { badge in
+                        Text(badge)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundColor(Color.bookSageForeground(for: colorScheme))
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(
+                                Capsule()
+                                    .fill(Color.bookSageSurface(for: colorScheme))
+                            )
                     }
                 }
 
@@ -160,6 +175,14 @@ struct BookRowView: View {
                             .foregroundColor(Category.color)
                         Text(categoryText)
                             .bookCaption(color: Category.color)
+                    }
+                }
+                ForEach(pluginBadges, id: \.self) { badge in
+                    HStack(spacing: 3) {
+                        Image(systemName: "tag")
+                            .foregroundColor(Color.bookAccent)
+                        Text(badge)
+                            .bookCaption(color: Color.bookAccent)
                     }
                 }
             }
