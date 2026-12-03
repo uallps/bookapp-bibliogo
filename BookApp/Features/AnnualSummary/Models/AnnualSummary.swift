@@ -20,6 +20,16 @@ struct AnnualSummary {
         var name: String { SpanishDate.monthName(number) }
     }
 
+    /// Una cifra del año que aporta otra original cuando está en el producto
+    /// (por ejemplo, el gasto de O10 o las sagas terminadas de O6). La vista la
+    /// dibuja sin saber de qué característica viene.
+    struct Extra: Identifiable {
+        let id: String
+        let label: String
+        let value: String
+        let systemImage: String
+    }
+
     /// El libro mejor valorado del año.
     struct BestRated {
         let book: Book
