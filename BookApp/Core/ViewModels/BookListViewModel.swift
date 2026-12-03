@@ -86,8 +86,7 @@ final class BookListViewModel {
             print("No se han cargado las notas: \(error)")
         }
         do {
-            let loaded = try await storageProvider.loadReviews()
-            reviews = loaded.isEmpty ? Self.sampleReviews : loaded
+            reviews = try await storageProvider.loadReviews()
         } catch {
             print("No se han cargado las valoraciones: \(error)")
         }
