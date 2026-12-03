@@ -40,6 +40,10 @@ struct BookApp: App {
         // O10 Gasto en libros: precio de cada libro y gasto por año.
         PluginRegistry.shared.register(ExpensePlugin(library: viewModel))
 #endif
+#if Importacion
+        // O3 Importación: libros desde un CSV como el que genera la exportación.
+        PluginRegistry.shared.register(ImportPlugin(library: viewModel))
+#endif
         _config = State(wrappedValue: config)
         _viewModel = State(wrappedValue: viewModel)
     }
