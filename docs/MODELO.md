@@ -13,6 +13,7 @@ Fuente: [FEATURE_MODEL.dot](FEATURE_MODEL.dot) (Graphviz). Para regenerar la ima
 | | Característica | Tipo | Trait | Plugin |
 |---|---|---|---|---|
 | Core | Biblioteca: id, título no vacío, autor opcional, estado; añadir, listar, editar, cambiar de estado, borrar y guardar | Obligatoria | — | (núcleo) |
+| Persistencia | Dónde se guardan los libros, XOR: JSON / SwiftData (solo en Apple) | Obligatoria | — (se elige en Ajustes) | `StorageProvider`: `JSONStorageProvider` o `SwiftDataStorageProvider` |
 | F1 | Progreso de lectura: total de páginas, página actual y porcentaje | Común, opcional | `Progreso` | `ProgressPlugin` |
 | F2 | Notas y citas | Común, opcional | `Notas` | `NotesPlugin` |
 | F3 | Categorías y filtro de la biblioteca | Común, opcional | `Categorias` | `CategoryPlugin` |
@@ -39,6 +40,7 @@ Las comunes (F1–F5) son opcionales al configurar y obligatorias de implementar
 | O9 Exportación requiere F3 Categorías | Igual: `enabledTraits`, `#error` y `ExportPlugin.requires` |
 | La sugerencia aleatoria requiere O1 | Al configurar (`enabledTraits` del trait `SugerenciaAleatoria`) y al compilar (`#error`) |
 | O1: una sola estrategia (XOR) | Al compilar: `#if SugerenciaAleatoria` elige la estrategia |
+| Persistencia: un solo almacenamiento (XOR) | En la app: `AppConfig.storageType` (un enum) y un selector en Ajustes; SwiftData solo existe con `#if canImport(SwiftData)` |
 | O9: al menos un formato (OR) | En la app: el botón Exportar se desactiva si no hay ningún formato elegido |
 
 Además, hay relaciones opcionales. No son restricciones: quien usa un dato de otra característica lo pide al registro por un contrato del núcleo (`Infrastructure/Plugins/LibraryCapabilities.swift`), sin nombrarla, y si el producto no la lleva sigue funcionando sin ese dato.
@@ -75,7 +77,8 @@ Además, hay relaciones opcionales. No son restricciones: quien usa un dato de o
 | Cómo se integra en la interfaz | El núcleo pide al registro las vistas de los plugins en puntos fijos (fila, detalle, ajustes, biblioteca, barra lateral) | `ViewPlugin`; los avisos de datos (borrar un libro, cambiar su estado), `DataPlugin` |
 | Cómo se hablan las características | Contratos del núcleo que el registro resuelve (`registry.provider(...)`) | `LibraryCapabilities.swift` |
 | Qué se ve al usarla | Un ajuste por característica (mostrar u ocultar), guardado por su plugin | `settingsView()` de cada plugin; `AppConfig` solo lleva el del autor (Core) |
-| Para qué sistema | Interfaz de Apple en Mac y SwiftOpenUI en Linux y Windows | `#if canImport(SwiftOpenUI)` en cada vista |
+| Dónde se guardan los libros | XOR de persistencia: el ViewModel solo conoce `StorageProvider`; `StorageType` da el elegido en Ajustes | `Infrastructure/Persistence/` |
+| Para qué sistema | Interfaz de Apple en Mac y SwiftOpenUI en Linux y Windows; SwiftData solo en Apple | `#if canImport(SwiftOpenUI)`, `#if canImport(SwiftData)` |
 
 ## Cómo se comprueba cada producto
 
