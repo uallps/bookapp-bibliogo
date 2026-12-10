@@ -29,10 +29,6 @@ struct BookApp: App {
             TabView {
                 BookListView(viewModel: viewModel)
                     .tabItem { Label("Biblioteca", systemImage: "books.vertical.fill") }
-                NavigationStack {
-                    StatisticsView(statistics: viewModel.statistics)
-                }
-                .tabItem { Label("Hábitos", systemImage: "leaf.fill") }
                 // Las pantallas propias de los plugins activos.
                 ForEach(PluginRegistry.shared.screens()) { screen in
                     NavigationStack {
@@ -75,9 +71,6 @@ struct BookApp: App {
                         NavigationLink(value: "biblioteca") {
                             Label("Biblioteca", systemImage: "books.vertical.fill")
                         }
-                        NavigationLink(value: "estadisticas") {
-                            Label("Hábitos", systemImage: "leaf.fill")
-                        }
                         // Las pantallas propias de los plugins activos.
                         ForEach(PluginRegistry.shared.screens()) { screen in
                             NavigationLink(value: screen.tag) {
@@ -94,10 +87,6 @@ struct BookApp: App {
                 switch selection {
                 case "biblioteca":
                     BookListView(viewModel: viewModel)
-                case "estadisticas":
-                    NavigationStack {
-                        StatisticsView(statistics: viewModel.statistics)
-                    }
                 case "ajustes":
                     NavigationStack {
                         SettingsView()
@@ -120,9 +109,6 @@ struct BookApp: App {
                     NavigationLink(value: "biblioteca") {
                         Label("Biblioteca", systemImage: "books.vertical")
                     }
-                    NavigationLink(value: "estadisticas") {
-                        Label("Estadísticas", systemImage: "checklist")
-                    }
                     // Las pantallas propias de los plugins activos.
                     ForEach(PluginRegistry.shared.screens()) { screen in
                         NavigationLink(value: screen.tag) {
@@ -137,10 +123,6 @@ struct BookApp: App {
                 switch selection {
                 case "biblioteca":
                     BookListView(viewModel: viewModel)
-                case "estadisticas":
-                    NavigationStack {
-                        StatisticsView(statistics: viewModel.statistics)
-                    }
                 case "ajustes":
                     SettingsView()
                 default:

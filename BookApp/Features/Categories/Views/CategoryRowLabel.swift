@@ -1,3 +1,4 @@
+#if Categorias
 import SwiftUI
 
 extension Category {
@@ -38,3 +39,4 @@ struct CategoryRowLabel: View {
 #endif
     }
 }
+#endif

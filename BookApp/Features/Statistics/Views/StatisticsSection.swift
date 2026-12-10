@@ -1,3 +1,4 @@
+#if Estadisticas
 import SwiftUI
 
 /// F5 Estadísticas: sección que resume las métricas de lectura (total y por estado).
@@ -26,3 +27,4 @@ struct StatisticsSection: View {
         }
     }
 }
+#endif

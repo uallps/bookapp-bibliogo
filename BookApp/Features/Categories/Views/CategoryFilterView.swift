@@ -1,3 +1,4 @@
+#if Categorias
 import SwiftUI
 
 /// F3 Categorías en la biblioteca: píldoras horizontales en Apple (estilo prototipo BiblioGo)
@@ -61,3 +62,4 @@ struct CategoryFilterView: View {
     }
 #endif
 }
+#endif

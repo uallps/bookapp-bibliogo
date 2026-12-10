@@ -1,13 +1,14 @@
+#if Categorias
 import SwiftUI
 import Observation
 
 /// Plugin de F3 Categorías. Guarda las categorías y qué libros tiene cada una en su
 /// propio fichero; como plugin de datos, borra los enlaces de un libro cuando se
 /// borra el libro; como plugin de vista, aporta las categorías de la fila, la sección
-/// del detalle, el filtro de la biblioteca y su ajuste. F3 es común: no lleva trait
-/// y se registra siempre.
+/// del detalle, el filtro de la biblioteca y su ajuste. Ofrece las categorías a las demás
+/// características (`CategoryProvider`): la importación y la exportación lo requieren.
 @Observable
-final class CategoryPlugin: DataPlugin, ViewPlugin {
+final class CategoryPlugin: DataPlugin, ViewPlugin, CategoryProvider {
     let name = "Categorías"
 
     /// Las categorías y sus enlaces. Cada cambio se guarda.
@@ -19,22 +20,35 @@ final class CategoryPlugin: DataPlugin, ViewPlugin {
     /// Es estado de la pantalla: no se guarda.
     var filterSelection = CategoryFilter.all
 
-    @ObservationIgnored private let config: AppConfig
+    /// El ajuste «Mostrar categorías». Se guarda en UserDefaults.
+    var showCategories: Bool {
+        didSet {
+            defaults.set(showCategories, forKey: Self.showCategoriesKey)
+            defaults.synchronize()
+        }
+    }
+
     @ObservationIgnored private let storageProvider: CategoryStorageProvider
     @ObservationIgnored private var loaded = false
 
     /// El último guardado lanzado; cada uno espera al anterior (como en el ViewModel).
     @ObservationIgnored private(set) var lastSave: Task<Void, Never>?
 
-    init(config: AppConfig, storageProvider: CategoryStorageProvider = JSONCategoryStorageProvider()) {
-        self.config = config
+    @ObservationIgnored private let defaults: UserDefaults
+
+    private static let showCategoriesKey = "showCategories"
+
+    init(storageProvider: CategoryStorageProvider = JSONCategoryStorageProvider(),
+         defaults: UserDefaults = .standard) {
         self.storageProvider = storageProvider
+        self.defaults = defaults
+        showCategories = defaults.object(forKey: Self.showCategoriesKey) as? Bool ?? true
         Task { await loadCategories() }
     }
 
     /// El que usa el registro al cargar el manifiesto del producto.
     convenience init(context: PluginContext) {
-        self.init(config: context.config)
+        self.init()
     }
 
     /// Carga las categorías guardadas, solo la primera vez.
@@ -110,6 +124,18 @@ final class CategoryPlugin: DataPlugin, ViewPlugin {
         data = updated // un solo cambio: se guarda una vez
     }
 
+    // MARK: - CategoryProvider: las categorías, para las demás características
+
+    func categoryNames(for bookID: UUID) -> [String] {
+        categories(for: bookID).map(\.name)
+    }
+
+    func assignCategory(named name: String, to bookID: UUID) {
+        if let categoryID = addCategory(named: name) {
+            setCategory(categoryID, selected: true, for: bookID)
+        }
+    }
+
     // MARK: - DataPlugin: el registro nos avisa al borrar un libro
 
     func willDeleteBook(_ book: Book) {
@@ -121,7 +147,7 @@ final class CategoryPlugin: DataPlugin, ViewPlugin {
     // MARK: - ViewPlugin: las vistas que el plugin aporta
 
     /// El ajuste «Mostrar categorías».
-    var isEnabled: Bool { config.showCategories }
+    var isEnabled: Bool { showCategories }
 
     /// En la fila, las categorías del libro: por ejemplo "Novela · Clásicos".
     @ViewBuilder
@@ -159,8 +185,8 @@ final class CategoryPlugin: DataPlugin, ViewPlugin {
             subtitle: "Filtrar y mostrar etiquetas de género en la biblioteca",
             systemImage: Category.systemImage,
             isOn: Binding(
-                get: { self.config.showCategories },
-                set: { self.config.showCategories = $0 }
+                get: { self.showCategories },
+                set: { self.showCategories = $0 }
             )
         )
     }
@@ -200,3 +226,21 @@ final class CategoryPlugin: DataPlugin, ViewPlugin {
         }
     }
 }
+
+// MARK: - MilestoneProvider: las metas que propone esta característica
+
+extension CategoryPlugin: MilestoneProvider {
+    var milestones: [Milestone] {
+        guard isEnabled else { return [] }
+        let categorizedBooks = Set(data.links.map(\.bookID)).count
+        return [
+            Milestone(id: "f3_categorized_books", title: "Bibliotecario",
+                      description: "Clasifica al menos 3 libros con categorías.",
+                      systemImage: "tag.fill", target: 3, current: categorizedBooks),
+            Milestone(id: "f3_three_categories", title: "Explorador de géneros",
+                      description: "Cuenta con al menos 3 categorías en tu biblioteca.",
+                      systemImage: "square.grid.2x2.fill", target: 3, current: categories.count),
+        ]
+    }
+}
+#endif

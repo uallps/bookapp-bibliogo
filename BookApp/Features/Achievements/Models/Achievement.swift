@@ -1,27 +1,22 @@
 #if Logros
 import Foundation
 
-/// Origen (característica) al que pertenece un logro.
-/// Solo se muestran los logros cuyas características están incluidas y activas en el producto.
-enum AchievementFeature: String, CaseIterable, Identifiable {
-    case core = "Biblioteca"
-    case progress = "Progreso"
-    case notes = "Notas y citas"
-    case categories = "Categorías"
-    case ratings = "Valoraciones"
-    case statistics = "Estadísticas"
-    case suggestions = "Sugerencias"
-    case libraryImport = "Importación"
-    case annualSummary = "Resumen anual"
-    case authors = "Autores"
-    case sagas = "Sagas"
-    case covers = "Portadas"
-    case readingQueue = "Cola de lectura"
-    case export = "Exportación"
-    case expenses = "Gastos"
-    case achievements = "Logros"
+/// Característica a la que pertenece un logro: la biblioteca (Core), los propios logros
+/// o la característica que propuso la meta (su nombre de plugin). Los logros no conocen
+/// la lista de características: solo ven las que hay en el producto.
+struct AchievementFeature: Hashable, Identifiable {
+    let rawValue: String
+
+    init(rawValue: String) {
+        self.rawValue = rawValue
+    }
 
     var id: String { rawValue }
+
+    /// Los logros del Core: los libros de la biblioteca.
+    static let core = AchievementFeature(rawValue: "Biblioteca")
+    /// El meta-logro de O2: conseguir varios logros.
+    static let achievements = AchievementFeature(rawValue: "Logros")
 }
 
 /// Definición estática de un logro o insignia.

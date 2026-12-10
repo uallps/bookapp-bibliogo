@@ -246,4 +246,17 @@ private struct CoverThumbnailView: View {
     }
 #endif
 }
+
+// MARK: - MilestoneProvider: las metas que propone esta característica
+
+extension BookCoversPlugin: MilestoneProvider {
+    var milestones: [Milestone] {
+        guard isEnabled else { return [] }
+        return [
+            Milestone(id: "o7_first_cover", title: "Juzgar por la portada",
+                      description: "Añade o descarga la portada de al menos un libro.",
+                      systemImage: "photo.fill", target: 1, current: entries.count),
+        ]
+    }
+}
 #endif
