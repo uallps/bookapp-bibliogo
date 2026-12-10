@@ -30,13 +30,16 @@ final class ExportPlugin: ViewPlugin {
     @ObservationIgnored private let library: BookListViewModel
     @ObservationIgnored private let categoryPlugin: CategoryPlugin
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let exportDirectory: URL?
 
     private static let showExportKey = "showExport"
 
-    init(library: BookListViewModel, categoryPlugin: CategoryPlugin, defaults: UserDefaults = .standard) {
+    init(library: BookListViewModel, categoryPlugin: CategoryPlugin,
+         defaults: UserDefaults = .standard, exportDirectory: URL? = nil) {
         self.library = library
         self.categoryPlugin = categoryPlugin
         self.defaults = defaults
+        self.exportDirectory = exportDirectory
         showExport = defaults.object(forKey: Self.showExportKey) as? Bool ?? true
     }
 
@@ -78,7 +81,7 @@ final class ExportPlugin: ViewPlugin {
             var previews: [String] = []
             for format in selectedFormats {
                 let content = LibraryExporter.generate(format, items: items)
-                let url = try LibraryExporter.save(content: content, format: format)
+                let url = try LibraryExporter.save(content: content, format: format, directory: exportDirectory)
                 urls.append(url)
                 previews.append("— \(format.rawValue) (\(url.lastPathComponent)) —\n\(content)")
             }

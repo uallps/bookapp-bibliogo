@@ -68,8 +68,10 @@ enum LibraryExporter {
         return lines.joined(separator: "\n") + "\n"
     }
 
-    static func save(content: String, format: ExportFormat) throws -> URL {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+    /// - Parameter directory: dónde guardar. nil: la carpeta Documentos del usuario.
+    ///   Las pruebas le pasan una carpeta temporal, para no tocar los datos de verdad.
+    static func save(content: String, format: ExportFormat, directory: URL? = nil) throws -> URL {
+        let docs = directory ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
         try FileManager.default.createDirectory(at: docs, withIntermediateDirectories: true)
         let url = docs.appendingPathComponent(format.filename)
         try content.write(to: url, atomically: true, encoding: .utf8)

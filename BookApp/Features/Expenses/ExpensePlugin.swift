@@ -25,6 +25,9 @@ final class ExpensePlugin: DataPlugin, ViewPlugin {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var loaded = false
 
+    /// El último guardado lanzado; cada uno espera al anterior (como en el ViewModel).
+    @ObservationIgnored private(set) var lastSave: Task<Void, Never>?
+
     private static let showExpensesKey = "showExpenses"
 
     init(library: BookListViewModel,
@@ -121,7 +124,11 @@ final class ExpensePlugin: DataPlugin, ViewPlugin {
 
     private func save() {
         let current = expenses
-        Task { try? await storageProvider.saveExpenses(current) }
+        let previous = lastSave
+        lastSave = Task {
+            await previous?.value
+            try? await storageProvider.saveExpenses(current)
+        }
     }
 }
 #endif
