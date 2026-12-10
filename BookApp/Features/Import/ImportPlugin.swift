@@ -141,8 +141,13 @@ final class ImportPlugin: ViewPlugin {
         library.books.append(contentsOf: newBooks)
 
         let skipped = preview.duplicates.count
-        statusMessage = "Importados " + booksText(newBooks.count)
-            + (skipped > 0 ? " (" + booksText(skipped) + " ya estaban y se han omitido)." : ".")
+        let skippedText: String
+        switch skipped {
+        case 0: skippedText = "."
+        case 1: skippedText = " (1 libro ya estaba y se ha omitido)."
+        default: skippedText = " (" + booksText(skipped) + " ya estaban y se han omitido)."
+        }
+        statusMessage = "Importados " + booksText(newBooks.count) + skippedText
         isError = false
         self.preview = nil
     }

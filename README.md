@@ -30,7 +30,7 @@ Un producto es una selección de características. Todos llevan el núcleo comú
 
 Una característica suelta también se puede probar con su trait (`swift run --traits Sagas BookApp`), y la otra opción del XOR de O1 con `--traits SugerenciaAleatoria`.
 
-**CI y entregas.** En cada rama de trabajo, `ci.yml` compila el base y la Completa en Xcode y todos los productos en Linux, arranca el producto base en Linux y le pasa la prueba de clics en Windows. En `main`, en las PR a `main` y en las etiquetas, `productos.yml` compila cada producto en los tres sistemas en Release, los empaqueta y hace una captura de cada uno. Al subir una etiqueta `v*` (por ejemplo, `v1.0.0`) crea una release de GitHub con todos los paquetes.
+**CI y entregas.** En cada rama de trabajo, `ci.yml` compila el base y la Completa en Xcode y todos los productos en Linux, ejecuta las pruebas (base y Completa), arranca el producto base en Linux y le pasa la prueba de clics en Windows. En `main`, en las PR a `main` y en las etiquetas, `productos.yml` prueba cada producto en los tres sistemas y, si pasa, lo compila en Release, lo empaqueta y hace una captura. En una PR a `main` deja un comentario con los enlaces a los paquetes. Al subir una etiqueta `v*` (por ejemplo, `v1.0.0`) crea una release de GitHub con todos los paquetes.
 
 ## Características
 
@@ -69,7 +69,43 @@ BookApp/
 ├── Core/              Models (Book, ReadingStatus), ViewModels, Views
 ├── Features/          Una carpeta por característica (Progress, Notes, Categories...)
 └── Infrastructure/    Persistence (StorageProvider, JSON, Mock) y Plugins (registro y protocolos)
+BookAppTests/          Pruebas (Swift Testing): núcleo, registro y un fichero por característica
 ```
+
+## Pruebas (desde la sesión 10)
+
+Las pruebas usan [Swift Testing](https://developer.apple.com/documentation/testing) (`@Suite`, `@Test`, `#expect`) y están en `BookAppTests/`, fuera de la app.
+
+| Sistema | Cómo se ejecutan |
+|---|---|
+| macOS | En Xcode, ⌘U con el esquema `BookApp` (o el rombo de cada prueba): prueba el producto base. Los demás productos los prueba `productos.yml` con las condiciones de cada uno |
+| Linux y Windows | `swift test` (producto base) o `swift test --traits Balance` (un producto) |
+
+Las pruebas de una característica van dentro de su `#if` (`#if Importacion`), como su código: `swift test --traits Balance` ejecuta las del núcleo y las de O3 y O4. La prueba más importante de la línea es `productManifestIsValid` (en `PluginRegistryTests`): carga el manifiesto del producto y comprueba que es válido y lleva sus plugins, en orden. Se ejecuta una vez por producto en `productos.yml`.
+
+| Fichero | Qué prueba |
+|---|---|
+| `TestDoubles.swift` | Dobles: espías de almacenamiento (`SpyStorageProvider`, `SpyCategoryStorageProvider`), `SpyDataPlugin`, carpetas temporales y ajustes propios |
+| `BookTests.swift` | Modelos del núcleo: estados, F1 Progreso, F4 Valoraciones, F5 Estadísticas |
+| `BookListViewModelTests.swift` | ViewModel: cargar, cambiar la lista, guardar y avisar a los plugins |
+| `JSONStorageProviderTests.swift` | Ficheros JSON, en una carpeta temporal |
+| `AppConfigTests.swift` | Ajustes que se conservan al volver a abrir la app |
+| `PluginRegistryTests.swift` | Registro: orden de creación, `requires`, círculos y el manifiesto del producto |
+| `CategoryPluginTests.swift` | F3 Categorías: datos, filtro y borrado de libros |
+| `ImportTests.swift` | O3 Importación: lector de CSV, importador y plugin |
+| `AnnualSummaryTests.swift` | O4 Resumen anual: cifras del año y plugin |
+
+Para que el código se pueda probar sin tocar los datos de verdad:
+
+- `BookListViewModel(storageProvider:registry:)`: en las pruebas se le pasa un espía y un registro propio (`PluginRegistry()`), no el compartido.
+- `lastSave`: el último guardado del ViewModel (y de los plugins con datos). Cada guardado espera al anterior, así que `await viewModel.lastSave?.value` espera a todos antes de mirar qué se ha guardado.
+- Los almacenamientos JSON aceptan `directory:`: las pruebas escriben en una carpeta temporal, nunca en Documentos.
+- Los ajustes (`AppConfig` y los de cada plugin) reciben unos `UserDefaults` propios de cada suite.
+- Los modelos son `Equatable`, para comparar listas enteras con `#expect`.
+
+Para probar una característica nueva: un fichero `BookAppTests/<Característica>Tests.swift` entre `#if <Trait>` y `#endif`, con un espía de su almacenamiento y el plugin creado con su init designado (el que recibe sus dependencias), y el nombre de su plugin en `productManifestIsValid`.
+
+Las vistas tienen vistas previas (`#Preview`) con datos en memoria (`MockStorageProvider`) para verlas en el lienzo de Xcode sin ejecutar la app; en Linux y Windows solo se comprueba que compilan.
 
 ## Plugins (desde la sesión 7; registro por manifiesto desde la sesión 11)
 
@@ -91,7 +127,7 @@ Cada característica original es un plugin en su carpeta de `Features/`. El núc
 | `ExportPlugin` | O9 `Exportacion` | `CategoryPlugin`: exporta las categorías de cada libro |
 | `ExpensePlugin` | O10 `Gastos` | — |
 
-Las restricciones con F3 se comprueban al arrancar (F3 es común y no tiene trait). La de la sugerencia aleatoria (la opción del XOR de O1 requiere O1) se comprueba también al configurar (`enabledTraits` en `Package.swift`) y al compilar (`#error` en el manifiesto). Las relaciones opcionales entre originales (la sugerencia usa la cola si está; el resumen, los gastos y las sagas; los logros, todas) no son `requires`: cada plugin busca el otro con `PluginRegistry.shared.plugin(Tipo.self)` dentro de su `#if`.
+Las restricciones con F3 se comprueban al arrancar (F3 es común y no tiene trait). La de la sugerencia aleatoria (la opción del XOR de O1 requiere O1) se comprueba también al configurar (`enabledTraits` en `Package.swift`) y al compilar (`#error` en el manifiesto). Las relaciones opcionales entre originales (la sugerencia usa la cola si está; el resumen, los gastos y las sagas; los logros, todas) no son `requires`: cada plugin busca el otro en el registro (`registry.plugin(Tipo.self)`) dentro de su `#if`.
 
 Para añadir un plugin: una carpeta en `Features/`, una clase que cumpla `DataPlugin`, `ViewPlugin` o las dos, con su `init(context:)` (y `requires` si necesita otro), y un bloque `#if` en el manifiesto.
 
@@ -112,4 +148,4 @@ Las cinco vistas son obligatorias: en los puntos que no usa, el plugin devuelve 
 - `feat-<usuario>`: la rama de cada miembro, a partir de `develop`. Cuando tiene sus dos características, PR a `develop`.
 - `<usuario>/feat-<nombre>`: una rama por característica, a partir de la rama del miembro. Se fusiona en ella y se borra.
 
-Cada PR se compila en la CI en macOS, Linux y Windows, con el producto base y con todas las originales.
+Cada PR se compila y se prueba en la CI en macOS, Linux y Windows, con el producto base y con todas las originales. Antes de abrir una PR, `swift test --traits Completa` tiene que pasar.

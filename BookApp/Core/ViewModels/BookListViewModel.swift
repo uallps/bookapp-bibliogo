@@ -57,11 +57,20 @@ final class BookListViewModel {
     ]
 
     @ObservationIgnored private let storageProvider: StorageProvider
+    /// El registro al que avisa de los cambios (observador). En la app, el compartido;
+    /// en las pruebas, uno propio para cada prueba.
+    @ObservationIgnored private let registry: PluginRegistry
     @ObservationIgnored private var loaded = false
 
-    /// Por defecto guarda en JSON; en pruebas se le pasa un MockStorageProvider.
-    init(storageProvider: StorageProvider = JSONStorageProvider()) {
+    /// El último guardado lanzado. Cada guardado espera al anterior, así que esperar a
+    /// este es esperar a todos: las pruebas lo usan antes de mirar qué se ha guardado.
+    @ObservationIgnored private(set) var lastSave: Task<Void, Never>?
+
+    /// Por defecto guarda en JSON y avisa al registro compartido; en las pruebas se le
+    /// pasa un espía (o un MockStorageProvider) y un registro propio.
+    init(storageProvider: StorageProvider = JSONStorageProvider(), registry: PluginRegistry = .shared) {
         self.storageProvider = storageProvider
+        self.registry = registry
         Task { await loadBooks() }
     }
 
@@ -97,7 +106,7 @@ final class BookListViewModel {
         guard let index = books.firstIndex(where: { $0.id == id }) else { return }
         let oldStatus = books[index].status
         books[index].status = oldStatus.next
-        PluginRegistry.shared.notifyStatusChanged(of: books[index], from: oldStatus)
+        registry.notifyStatusChanged(of: books[index], from: oldStatus)
     }
 
     func addBook() {
@@ -108,12 +117,12 @@ final class BookListViewModel {
     /// los de los plugins, cada plugin al recibir el aviso del registro.
     func removeBook(id: UUID) {
         guard let book = book(id: id) else { return }
-        PluginRegistry.shared.notifyBookWillBeDeleted(book)
+        registry.notifyBookWillBeDeleted(book)
         books.removeAll { $0.id == id }
         progress.removeAll { $0.bookID == id }
         notes.removeAll { $0.bookID == id }
         reviews.removeAll { $0.bookID == id }
-        PluginRegistry.shared.notifyBookDidDelete(id: id)
+        registry.notifyBookDidDelete(id: id)
     }
 
     /// El libro con ese id, si sigue en la lista.
@@ -129,7 +138,7 @@ final class BookListViewModel {
         let oldStatus = books[index].status
         books[index] = book
         if oldStatus != book.status {
-            PluginRegistry.shared.notifyStatusChanged(of: book, from: oldStatus)
+            registry.notifyStatusChanged(of: book, from: oldStatus)
         }
     }
 
@@ -182,9 +191,14 @@ final class BookListViewModel {
     /// Guarda la lista completa en segundo plano. Aquí `Task` es la tarea asíncrona
     /// de Swift; en TaskApp hay que escribir `_Concurrency.Task` porque su modelo
     /// se llama igual, pero en BookApp no hay ese choque de nombres.
+    ///
+    /// Cada guardado espera al anterior (`previous`): los ficheros se escriben en el
+    /// orden de los cambios y `lastSave` sirve para esperarlos todos.
     private func save() {
         let books = books
-        Task {
+        let previous = lastSave
+        lastSave = Task {
+            await previous?.value
             do {
                 try await storageProvider.saveBooks(books: books)
             } catch {
@@ -195,7 +209,9 @@ final class BookListViewModel {
 
     private func saveProgress() {
         let progress = progress
-        Task {
+        let previous = lastSave
+        lastSave = Task {
+            await previous?.value
             do {
                 try await storageProvider.saveProgress(progress: progress)
             } catch {
@@ -206,7 +222,9 @@ final class BookListViewModel {
 
     private func saveNotes() {
         let notes = notes
-        Task {
+        let previous = lastSave
+        lastSave = Task {
+            await previous?.value
             do {
                 try await storageProvider.saveNotes(notes: notes)
             } catch {
@@ -217,7 +235,9 @@ final class BookListViewModel {
 
     private func saveReviews() {
         let reviews = reviews
-        Task {
+        let previous = lastSave
+        lastSave = Task {
+            await previous?.value
             do {
                 try await storageProvider.saveReviews(reviews: reviews)
             } catch {

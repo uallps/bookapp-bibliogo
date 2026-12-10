@@ -606,3 +606,10 @@ struct BookListView: View {
 #endif
     }
 }
+
+// Vista previa: Xcode la dibuja en el lienzo sin ejecutar la app. Usa libros en memoria,
+// un registro vacío (sin plugins) y una configuración propia: no toca books.json.
+#Preview {
+    BookListView(viewModel: BookListViewModel(storageProvider: MockStorageProvider(), registry: PluginRegistry()))
+        .environment(AppConfig())
+}

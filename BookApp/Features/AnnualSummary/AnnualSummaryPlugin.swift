@@ -33,18 +33,25 @@ final class AnnualSummaryPlugin: DataPlugin, ViewPlugin {
     @ObservationIgnored private let storageProvider: FinishRecordStorageProvider
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let calendar: Calendar
+    /// Donde busca las otras originales (gasto, sagas) para las cifras extra.
+    @ObservationIgnored private let registry: PluginRegistry
     @ObservationIgnored private var loaded = false
+
+    /// El último guardado lanzado; cada uno espera al anterior (como en el ViewModel).
+    @ObservationIgnored private(set) var lastSave: Task<Void, Never>?
 
     private static let showSummaryKey = "showAnnualSummary"
 
     init(library: BookListViewModel,
          storageProvider: FinishRecordStorageProvider = JSONFinishRecordStorageProvider(),
          defaults: UserDefaults = .standard,
-         calendar: Calendar = .current) {
+         calendar: Calendar = .current,
+         registry: PluginRegistry = .shared) {
         self.library = library
         self.storageProvider = storageProvider
         self.defaults = defaults
         self.calendar = calendar
+        self.registry = registry
         selectedYear = calendar.component(.year, from: Date())
         showSummary = defaults.object(forKey: Self.showSummaryKey) as? Bool ?? true
         Task { await loadRecords() }
@@ -52,7 +59,7 @@ final class AnnualSummaryPlugin: DataPlugin, ViewPlugin {
 
     /// El que usa el registro al cargar el manifiesto del producto.
     convenience init(context: PluginContext) {
-        self.init(library: context.library)
+        self.init(library: context.library, registry: context.registry)
     }
 
     /// Carga las fechas guardadas, solo la primera vez. Si aún no hay fichero, no hay ninguna.
@@ -140,10 +147,10 @@ final class AnnualSummaryPlugin: DataPlugin, ViewPlugin {
     }
 #endif
 
-    /// Otro plugin registrado, para leer sus datos. Se busca en el registro (no se recibe
-    /// en el init), así el resumen no depende del orden en que se registran.
+    /// Otro plugin registrado, para leer sus datos. Se busca en el registro al usarlo
+    /// (no al crearse), así el resumen no depende del orden en que se registran.
     private func plugin<T: FeaturePlugin>(ofType type: T.Type) -> T? {
-        PluginRegistry.shared.plugin(type)
+        registry.plugin(type)
     }
 
     /// Los años que se pueden ver: los que tienen algún libro terminado y el actual.
@@ -228,7 +235,9 @@ final class AnnualSummaryPlugin: DataPlugin, ViewPlugin {
 
     private func save() {
         let records = records
-        Task {
+        let previous = lastSave
+        lastSave = Task {
+            await previous?.value
             do {
                 try await storageProvider.saveRecords(records)
             } catch {

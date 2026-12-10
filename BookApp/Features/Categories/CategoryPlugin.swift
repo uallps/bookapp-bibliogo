@@ -23,6 +23,9 @@ final class CategoryPlugin: DataPlugin, ViewPlugin {
     @ObservationIgnored private let storageProvider: CategoryStorageProvider
     @ObservationIgnored private var loaded = false
 
+    /// El último guardado lanzado; cada uno espera al anterior (como en el ViewModel).
+    @ObservationIgnored private(set) var lastSave: Task<Void, Never>?
+
     init(config: AppConfig, storageProvider: CategoryStorageProvider = JSONCategoryStorageProvider()) {
         self.config = config
         self.storageProvider = storageProvider
@@ -186,7 +189,9 @@ final class CategoryPlugin: DataPlugin, ViewPlugin {
 
     private func save() {
         let data = data
-        Task {
+        let previous = lastSave
+        lastSave = Task {
+            await previous?.value
             do {
                 try await storageProvider.saveCategories(data)
             } catch {

@@ -1,8 +1,12 @@
 name: Productos
 
-# Compila todos los productos de la línea en los tres sistemas (en Release), los
-# empaqueta y hace una captura de cada uno. Al etiquetar una versión (v1.0.0) publica
-# una release con todos los paquetes, y avisa del resultado en Discord si hay webhook.
+# Prueba y compila todos los productos de la línea en los tres sistemas (en Release),
+# los empaqueta y hace una captura de cada uno. En un pull request deja un comentario con
+# los paquetes; al etiquetar una versión (v1.0.0) publica una release con todos ellos, y
+# avisa del resultado en Discord si hay webhook.
+#
+# Pruebas (sesión 10): antes de compilar cada producto se ejecutan las pruebas con sus
+# características. Si alguna falla, el job se para y ese producto no tiene paquete.
 #
 # Productos (sesión 9): el base (núcleo F1–F5), uno por miembro del equipo con sus dos
 # originales y el Completo. Se definen como traits en Package.swift y como targets
@@ -26,6 +30,25 @@ jobs:
         producto: [Base, Lector, Balance, Coleccionista, Vitrina, Gestor, Completa]
     steps:
       - uses: actions/checkout@v4
+      # Primero las pruebas: si alguna falla, el job se para y no hay paquete.
+      - name: Pruebas
+        run: |
+          # Las pruebas están en el esquema BookApp. Para probar otro producto se compilan
+          # con sus condiciones, las mismas que su target (SWIFT_ACTIVE_COMPILATION_CONDITIONS).
+          case "${{ matrix.producto }}" in
+            Base)          CONDICIONES="" ;;
+            Lector)        CONDICIONES="Lector Sugerencia Logros" ;;
+            Balance)       CONDICIONES="Balance Importacion ResumenAnual" ;;
+            Coleccionista) CONDICIONES="Coleccionista Autores Sagas" ;;
+            Vitrina)       CONDICIONES="Vitrina Portadas ColaLectura" ;;
+            Gestor)        CONDICIONES="Gestor Exportacion Gastos" ;;
+            Completa)      CONDICIONES="Completa Sugerencia Logros Importacion ResumenAnual Autores Sagas Portadas ColaLectura Exportacion Gastos" ;;
+          esac
+          xcodebuild test -project BookApp.xcodeproj \
+            -scheme BookApp -destination 'platform=macOS' \
+            -derivedDataPath build-pruebas \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS="DEBUG $CONDICIONES" \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
       - name: Compilar
         run: |
           # El esquema de Xcode se llama como el producto («BookApp Lector»).
@@ -82,6 +105,14 @@ jobs:
           path: .build
           key: linux-${{ matrix.producto }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
           restore-keys: linux-${{ matrix.producto }}-
+      # Primero las pruebas, con las características del producto (sus traits).
+      - name: Pruebas
+        run: |
+          TRAITS=""
+          if [ "${{ matrix.producto }}" != Base ]; then
+            TRAITS="--traits ${{ matrix.producto }}"
+          fi
+          swift test $TRAITS
       - name: Compilar
         run: |
           TRAITS=""
@@ -139,6 +170,15 @@ jobs:
           path: .build
           key: windows-${{ matrix.producto }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
           restore-keys: windows-${{ matrix.producto }}-
+      # Primero las pruebas, con las características del producto (sus traits).
+      - name: Pruebas
+        run: |
+          $traits = @()
+          if ("${{ matrix.producto }}" -ne "Base") {
+            $traits = @("--traits", "${{ matrix.producto }}")
+          }
+          swift test @traits
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Compilar
         run: |
           $traits = @()
@@ -199,6 +239,44 @@ jobs:
             --title "BookApp ${{ github.ref_name }}" \
             --generate-notes
 
+  # ---------- Pull request: un comentario con los paquetes para probarlos ----------
+  comentario:
+    needs: [macos, linux, windows]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write        # escribir el comentario en el PR
+      actions: read               # leer la lista de artefactos de esta ejecución
+    steps:
+      - name: Preparar el mensaje
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          icono() { [ "$1" = success ] && echo "✅" || echo "❌"; }
+          {
+            echo "### Paquetes de este pull request"
+            echo
+            echo "Pruebas y compilación: macOS $(icono ${{ needs.macos.result }}) · Linux $(icono ${{ needs.linux.result }}) · Windows $(icono ${{ needs.windows.result }})"
+            echo
+            echo "| Paquete | Descarga |"
+            echo "|---|---|"
+            # Un enlace por paquete (las capturas no). Hay que haber iniciado sesión en GitHub.
+            gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+              --jq '.artifacts[] | select(.name | startswith("BookApp-")) | .name + " " + (.id | tostring)' |
+              sort | while read -r nombre id; do
+                echo "| $nombre | [descargar]($RUN/artifacts/$id) |"
+              done
+            echo
+            echo "Commit ${{ github.event.pull_request.head.sha }} · [ejecución completa]($RUN)"
+          } > comentario.md
+          cat comentario.md
+      # Un solo comentario por PR: en cada push se actualiza en lugar de añadir otro.
+      - uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: paquetes
+          path: comentario.md
+
   # ---------- Aviso en Discord: siempre, haya ido bien o mal (si hay webhook) ----------
   discord:
     needs: [macos, linux, windows, release]
@@ -217,7 +295,7 @@ jobs:
           if [ "${{ contains(needs.*.result, 'failure') }}" = true ]; then
             TITULO="❌ Algún producto ha fallado"; COLOR=15158332
           else
-            TITULO="✅ Todos los productos compilan"; COLOR=3066993
+            TITULO="✅ Todos los productos pasan las pruebas y compilan"; COLOR=3066993
           fi
           ENLACE="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           if [ "${{ needs.release.result }}" = success ]; then
