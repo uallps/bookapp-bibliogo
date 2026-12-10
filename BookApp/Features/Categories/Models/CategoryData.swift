@@ -1,3 +1,4 @@
+#if Categorias
 import Foundation
 
 /// F3 Categorías: todo lo que guarda el plugin, las categorías y sus enlaces con los libros.
@@ -26,3 +27,4 @@ struct CategoryData: Codable, Equatable {
         Set(links.filter { $0.categoryID == categoryID }.map(\.bookID))
     }
 }
+#endif

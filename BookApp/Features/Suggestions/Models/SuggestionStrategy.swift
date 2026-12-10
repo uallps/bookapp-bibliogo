@@ -28,7 +28,7 @@ enum AvailableTime: String, CaseIterable, Hashable, Identifiable {
     }
 }
 
-/// Extensión preferida del libro según su número de páginas (F1 Progreso).
+/// Extensión preferida del libro según su número de páginas.
 enum PreferredLength: String, CaseIterable, Hashable, Identifiable {
     case any = "Cualquiera"
     case short = "Corto (≤ 200 págs.)"
@@ -76,7 +76,7 @@ protocol SuggestionStrategy {
     var strategyDescription: String { get }
     func suggest(
         from books: [Book],
-        progress: [ReadingProgress],
+        totalPages: (UUID) -> Int?,
         criteria: SuggestionCriteria,
         excluding excludedBookID: UUID?
     ) -> BookSuggestion?
@@ -89,7 +89,7 @@ struct RandomSuggestionStrategy: SuggestionStrategy {
 
     func suggest(
         from books: [Book],
-        progress: [ReadingProgress],
+        totalPages: (UUID) -> Int?,
         criteria: SuggestionCriteria,
         excluding excludedBookID: UUID?
     ) -> BookSuggestion? {
@@ -101,7 +101,7 @@ struct RandomSuggestionStrategy: SuggestionStrategy {
             : pending
 
         guard let chosen = pool.randomElement() else { return nil }
-        let pages = progress.first(where: { $0.bookID == chosen.id && $0.totalPages > 0 })?.totalPages
+        let pages = totalPages(chosen.id).flatMap { $0 > 0 ? $0 : nil }
         let estimate = pages.map { Self.formatReadingTime(pages: $0) }
         let countText = pending.count == 1 ? "tu único libro pendiente" : "tus \(pending.count) libros pendientes"
 
@@ -123,14 +123,15 @@ struct RandomSuggestionStrategy: SuggestionStrategy {
     }
 }
 
-/// O1b: Sugerencia por tiempo disponible y extensión (requiere F1 Progreso).
+/// O1b: Sugerencia por tiempo disponible y extensión. Las páginas las da quien cumpla
+/// `PageProvider`; sin páginas, propone un pendiente cualquiera.
 struct TimeAndLengthSuggestionStrategy: SuggestionStrategy {
     let strategyName = "Por tiempo y extensión"
     let strategyDescription = "Propone el libro pendiente que mejor encaja con tu tiempo y extensión."
 
     func suggest(
         from books: [Book],
-        progress: [ReadingProgress],
+        totalPages: (UUID) -> Int?,
         criteria: SuggestionCriteria,
         excluding excludedBookID: UUID?
     ) -> BookSuggestion? {
@@ -138,10 +139,10 @@ struct TimeAndLengthSuggestionStrategy: SuggestionStrategy {
         guard !pending.isEmpty else { return nil }
 
         let withPages: [(book: Book, pages: Int)] = pending.compactMap { book in
-            guard let entry = progress.first(where: { $0.bookID == book.id }), entry.totalPages > 0 else {
+            guard let pages = totalPages(book.id), pages > 0 else {
                 return nil
             }
-            return (book, entry.totalPages)
+            return (book, pages)
         }
 
         if withPages.isEmpty {
@@ -152,7 +153,7 @@ struct TimeAndLengthSuggestionStrategy: SuggestionStrategy {
             return BookSuggestion(
                 book: fallback,
                 totalPages: nil,
-                reason: "Aún no hay páginas registradas en Progreso; te proponemos este pendiente.",
+                reason: "Aún no hay páginas registradas; te proponemos este pendiente.",
                 estimatedReadingTime: nil
             )
         }

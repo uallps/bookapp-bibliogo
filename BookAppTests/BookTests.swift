@@ -2,8 +2,9 @@ import Foundation
 import Testing
 @testable import BookApp
 
-/// Pruebas de los modelos del núcleo: lógica pura, sin vistas ni disco.
-@Suite("Modelos del núcleo")
+/// Pruebas del modelo del Core: lógica pura, sin vistas ni disco. Las de los modelos de
+/// cada característica van en el fichero de pruebas de su plugin.
+@Suite("Modelo del Core")
 struct BookTests {
 
     @Test("El botón de estado da la vuelta: Pendiente → Leyendo → Terminado → Pendiente",
@@ -40,63 +41,5 @@ struct BookTests {
         let json = try #require(String(data: data, encoding: .utf8))
 
         #expect(json.contains("\"Leyendo\""))
-    }
-
-    // MARK: - F1 Progreso
-
-    @Test("Porcentaje leído")
-    func progressPercentage() {
-        // (páginas totales, página actual, porcentaje esperado)
-        let cases = [
-            (456, 120, 26),     // 120 * 100 / 456 = 26,3 → 26
-            (100, 100, 100),
-            (100, 0, 0),
-            (100, 150, 100),    // pasar del total no da más del 100 %
-            (0, 10, 0),         // sin total no hay porcentaje
-        ]
-        for (totalPages, currentPage, expected) in cases {
-            let progress = ReadingProgress(bookID: UUID(), totalPages: totalPages, currentPage: currentPage)
-
-            #expect(progress.percentage == expected, "\(currentPage) de \(totalPages)")
-        }
-    }
-
-    // MARK: - F4 Valoraciones
-
-    @Test("La valoración siempre queda entre 1 y 5 estrellas", arguments: [
-        (0, 1), (1, 1), (3, 3), (5, 5), (9, 5),
-    ])
-    func ratingIsClamped(rating: Int, expected: Int) {
-        let review = BookReview(bookID: UUID(), userName: "Tú", rating: rating)
-
-        #expect(review.rating == expected)
-    }
-
-    // MARK: - F5 Estadísticas
-
-    @Test("Cuenta los libros por estado y el porcentaje terminado")
-    func statistics() {
-        let books = [
-            Book(title: "A"),
-            Book(title: "B", status: .leyendo),
-            Book(title: "C", status: .terminado),
-            Book(title: "D", status: .terminado),
-        ]
-
-        let statistics = BookStatistics(books: books)
-
-        #expect(statistics.totalBooks == 4)
-        #expect(statistics.count(for: .pendiente) == 1)
-        #expect(statistics.count(for: .leyendo) == 1)
-        #expect(statistics.count(for: .terminado) == 2)
-        #expect(statistics.completionPercentage == 50)
-    }
-
-    @Test("Sin libros, los porcentajes son 0 (no se divide entre 0)")
-    func statisticsWithoutBooks() {
-        let statistics = BookStatistics(books: [])
-
-        #expect(statistics.totalBooks == 0)
-        #expect(statistics.percentage(for: .leyendo) == 0)
     }
 }

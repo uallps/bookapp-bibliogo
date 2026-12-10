@@ -6,7 +6,7 @@ import SwiftUI
 /// Puntos de extensión:
 /// - la fila de un libro, su detalle y la pantalla de Ajustes (como en la sesión 8);
 /// - la cabecera de la biblioteca (filtros, avisos, sugerencias) y qué libros se ven;
-/// - una pantalla propia en la barra lateral (Logros, Resumen anual...).
+/// - una pantalla propia en la barra lateral.
 ///
 /// Las cinco vistas son obligatorias: en los puntos que no use, el plugin devuelve
 /// `EmptyView()` y el registro no lo muestra. No tienen versión por defecto a propósito:

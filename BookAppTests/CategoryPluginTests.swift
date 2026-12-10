@@ -1,18 +1,17 @@
+#if Categorias
 import Foundation
 import Testing
 @testable import BookApp
 
-/// Pruebas de F3 Categorías (núcleo común: va en todos los productos). Sus datos, el
-/// filtro de la biblioteca y cómo responde cuando el núcleo borra un libro.
+/// Pruebas de F3 Categorías: sus datos, el filtro de la biblioteca, lo que ofrece a otras
+/// características (`CategoryProvider`) y cómo responde cuando el núcleo borra un libro.
 @Suite("Plugin: CategoryPlugin (F3)", .serialized)
 final class CategoryPluginTests {
     static let suiteName = "BookAppTests.CategoryPlugin"
     let defaults: UserDefaults
-    let config: AppConfig
 
     init() {
         defaults = makeDefaults(Self.suiteName)
-        config = AppConfig(defaults: defaults)
     }
 
     deinit {
@@ -21,7 +20,7 @@ final class CategoryPluginTests {
 
     /// Crea el plugin con un espía y espera a que cargue sus datos.
     func makePlugin(storage: SpyCategoryStorageProvider = SpyCategoryStorageProvider()) async -> CategoryPlugin {
-        let plugin = CategoryPlugin(config: config, storageProvider: storage)
+        let plugin = CategoryPlugin(storageProvider: storage, defaults: defaults)
         await plugin.loadCategories()
         return plugin
     }
@@ -140,14 +139,44 @@ final class CategoryPluginTests {
         #expect(plugin.filterBooks(books) == books)
     }
 
-    @Test("El ajuste «Mostrar categorías» enciende y apaga el plugin")
+    @Test("El ajuste «Mostrar categorías» enciende y apaga el plugin, y se conserva")
     func settingEnablesPlugin() async {
         let plugin = await makePlugin()
-
-        config.showCategories = false
-        #expect(!plugin.isEnabled)
-
-        config.showCategories = true
         #expect(plugin.isEnabled)
+
+        plugin.showCategories = false
+
+        #expect(!plugin.isEnabled)
+        #expect(defaults.object(forKey: "showCategories") as? Bool == false)
+        #expect(await makePlugin().showCategories == false)
+    }
+
+    // MARK: - CategoryProvider: lo que ofrece a otras características
+
+    @Test("Ofrece los nombres de las categorías de un libro y asigna por nombre")
+    func categoryProvider() async {
+        let plugin = await makePlugin()
+        let provider: any CategoryProvider = plugin
+        let bookID = UUID()
+
+        provider.assignCategory(named: "Novela", to: bookID)      // ya existe: se reutiliza
+        provider.assignCategory(named: "Poesía", to: bookID)      // no existe: se crea
+
+        #expect(provider.categoryNames(for: bookID).sorted() == ["Novela", "Poesía"])
+        #expect(plugin.categories.filter { $0.name == "Novela" }.count == 1)
+    }
+
+    @Test("Propone sus metas a los logros mientras está encendido")
+    func milestones() async throws {
+        let plugin = await makePlugin()
+        let novela = try #require(plugin.categories.first)
+        plugin.setCategory(novela.id, selected: true, for: UUID())
+
+        #expect(plugin.milestones.map(\.id) == ["f3_categorized_books", "f3_three_categories"])
+        #expect(plugin.milestones.map(\.current) == [1, 3])
+
+        plugin.showCategories = false
+        #expect(plugin.milestones.isEmpty)
     }
 }
+#endif

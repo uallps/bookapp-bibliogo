@@ -99,58 +99,23 @@ final class AnnualSummaryPlugin: DataPlugin, ViewPlugin {
             year: selectedYear,
             records: records,
             books: library.books,
-            pages: { [library] id in library.progress(for: id)?.totalPages },
-            rating: { [library] id in library.averageRating(for: id) },
+            pages: { [registry] id in registry.provider(PageProvider.self)?.pages(for: id)?.total },
+            rating: { [registry] id in registry.provider(RatingProvider.self)?.averageRating(for: id) },
             calendar: calendar
         )
     }
 
-    /// Cifras del año que aportan otras originales si están en el producto y activas.
-    /// Cada una va en su #if: sin ese trait, el resumen compila y no la muestra.
+    /// Cifras del año que aportan otras características si están en el producto y activas
+    /// (lo gastado en libros, las sagas terminadas...). El resumen no sabe quién se las da:
+    /// pide al registro las que cumplen `YearlyFigureProvider`.
     var extras: [AnnualSummary.Extra] {
-        var extras: [AnnualSummary.Extra] = []
-#if Gastos
-        // O10 Gasto en libros: lo gastado en libros comprados ese año.
-        if let expensePlugin = plugin(ofType: ExpensePlugin.self), expensePlugin.isEnabled {
-            extras.append(AnnualSummary.Extra(
-                id: "gastos",
-                label: "Gasto en libros",
-                value: BookExpense.formatCurrency(expensePlugin.totalSpent(in: selectedYear)),
-                systemImage: "eurosign.circle"
-            ))
+        registry.plugins.compactMap { plugin in
+            (plugin as? any YearlyFigureProvider)?.yearlyFigure(
+                in: selectedYear,
+                finishDate: { self.finishDate(for: $0) },
+                calendar: calendar
+            )
         }
-#endif
-#if Sagas
-        // O6 Sagas y series: las sagas cuyo último libro se terminó ese año.
-        if let sagaPlugin = plugin(ofType: SagaPlugin.self), sagaPlugin.isEnabled {
-            let names = sagasCompleted(in: selectedYear, sagaPlugin: sagaPlugin).map(\.name)
-            extras.append(AnnualSummary.Extra(
-                id: "sagas",
-                label: names.count == 1 ? "Saga terminada" : "Sagas terminadas",
-                value: names.isEmpty ? "Ninguna" : names.joined(separator: ", "),
-                systemImage: "books.vertical"
-            ))
-        }
-#endif
-        return extras
-    }
-
-#if Sagas
-    /// Sagas con todos sus libros terminados cuyo último libro (con fecha conocida)
-    /// se terminó en ese año.
-    private func sagasCompleted(in year: Int, sagaPlugin: SagaPlugin) -> [Saga] {
-        sagaPlugin.completedSagas(books: library.books).filter { saga in
-            let dates = sagaPlugin.progress(of: saga).books.compactMap { finishDate(for: $0.id) }
-            guard let last = dates.max() else { return false }
-            return calendar.component(.year, from: last) == year
-        }
-    }
-#endif
-
-    /// Otro plugin registrado, para leer sus datos. Se busca en el registro al usarlo
-    /// (no al crearse), así el resumen no depende del orden en que se registran.
-    private func plugin<T: FeaturePlugin>(ofType type: T.Type) -> T? {
-        registry.plugin(type)
     }
 
     /// Los años que se pueden ver: los que tienen algún libro terminado y el actual.
@@ -244,6 +209,22 @@ final class AnnualSummaryPlugin: DataPlugin, ViewPlugin {
                 print("No se han guardado las fechas de fin: \(error)")
             }
         }
+    }
+}
+
+// MARK: - MilestoneProvider: las metas que propone esta característica
+
+extension AnnualSummaryPlugin: MilestoneProvider {
+    var milestones: [Milestone] {
+        guard isEnabled else { return [] }
+        return [
+            Milestone(id: "o4_annual_record", title: "Año lector",
+                      description: "Registra al menos un libro terminado en tu resumen anual.",
+                      systemImage: "calendar.badge.checkmark", target: 1, current: records.count),
+            Milestone(id: "o4_three_annual_records", title: "Temporada redonda",
+                      description: "Completa 3 lecturas con fecha registrada.",
+                      systemImage: "calendar", target: 3, current: records.count),
+        ]
     }
 }
 #endif

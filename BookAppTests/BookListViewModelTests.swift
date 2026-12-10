@@ -18,21 +18,6 @@ struct BookListViewModelTests {
         #expect(viewModel.books == saved)
     }
 
-    @Test("Carga también el progreso, las notas y las valoraciones")
-    func loadsFeatureData() async {
-        let book = Book(title: "A")
-        let storage = SpyStorageProvider(booksToLoad: [book])
-        storage.progressToLoad = [ReadingProgress(bookID: book.id, totalPages: 200, currentPage: 50)]
-        storage.notesToLoad = [BookNote(bookID: book.id, text: "Una nota")]
-        storage.reviewsToLoad = [BookReview(bookID: book.id, userName: "Tú", rating: 4)]
-
-        let viewModel = await makeViewModel(storage: storage)
-
-        #expect(viewModel.progress(for: book.id)?.currentPage == 50)
-        #expect(viewModel.notes(for: book.id).map(\.text) == ["Una nota"])
-        #expect(viewModel.reviews(for: book.id).map(\.rating) == [4])
-    }
-
     @Test("Si falla la carga, se quedan los libros de ejemplo")
     func failedLoadKeepsExamples() async {
         let storage = SpyStorageProvider()
@@ -41,9 +26,6 @@ struct BookListViewModelTests {
         let viewModel = await makeViewModel(storage: storage)
 
         #expect(viewModel.books.map(\.title) == ["Dune", "El infinito en un junco", "Klara y el Sol"])
-        // Los datos de ejemplo siguen enlazados con sus libros.
-        let junco = viewModel.books[1]
-        #expect(viewModel.progress(for: junco.id)?.totalPages == 456)
     }
 
     @Test("Los libros de ejemplo tienen siempre el mismo id (sus datos los encuentran al volver a abrir)")
@@ -121,27 +103,16 @@ struct BookListViewModelTests {
         #expect(viewModel.book(id: book.id)?.title == "Con título")
     }
 
-    @Test("Borrar quita el libro y su progreso, notas y valoraciones")
-    func removeDeletesBookAndItsData() async {
+    @Test("Borrar quita el libro (sus datos los borra cada plugin al recibir el aviso)")
+    func removeDeletesBook() async {
         let kept = Book(title: "Se queda")
         let removed = Book(title: "Se borra")
-        let storage = SpyStorageProvider(booksToLoad: [kept, removed])
-        storage.progressToLoad = [
-            ReadingProgress(bookID: kept.id, totalPages: 100, currentPage: 10),
-            ReadingProgress(bookID: removed.id, totalPages: 100, currentPage: 20),
-        ]
-        storage.notesToLoad = [BookNote(bookID: removed.id, text: "Nota")]
-        storage.reviewsToLoad = [BookReview(bookID: removed.id, userName: "Tú", rating: 3)]
-        let viewModel = await makeViewModel(storage: storage)
+        let viewModel = await makeViewModel(storage: SpyStorageProvider(booksToLoad: [kept, removed]))
 
         viewModel.removeBook(id: removed.id)
 
         #expect(viewModel.books == [kept])
         #expect(viewModel.book(id: removed.id) == nil)
-        #expect(viewModel.progress(for: removed.id) == nil)
-        #expect(viewModel.progress(for: kept.id) != nil)
-        #expect(viewModel.notes(for: removed.id).isEmpty)
-        #expect(viewModel.reviews(for: removed.id).isEmpty)
     }
 
     @Test("Con un id que no existe, nada cambia")
@@ -157,47 +128,21 @@ struct BookListViewModelTests {
         #expect(viewModel.books == books)
     }
 
-    // MARK: - F1, F2 y F4
+    // MARK: - Persistencia (XOR: JSON o SwiftData)
 
-    @Test("El progreso de un libro se añade la primera vez y después se sustituye")
-    func updateProgressAddsThenReplaces() async {
-        let book = Book(title: "A")
-        let viewModel = await makeViewModel(storage: SpyStorageProvider(booksToLoad: [book]))
+    @Test("Al cambiar de almacenamiento carga los libros de ese y guarda allí lo siguiente")
+    func switchingStorage() async {
+        let first = SpyStorageProvider(booksToLoad: [Book(title: "En el primero")])
+        let second = SpyStorageProvider(booksToLoad: [Book(title: "En el segundo")])
+        let viewModel = await makeViewModel(storage: first)
 
-        viewModel.updateProgress(ReadingProgress(bookID: book.id, totalPages: 300, currentPage: 10))
-        viewModel.updateProgress(ReadingProgress(bookID: book.id, totalPages: 300, currentPage: 90))
+        await viewModel.useStorage(second)
+        viewModel.addBook()
+        await viewModel.lastSave?.value
 
-        #expect(viewModel.progress.filter { $0.bookID == book.id }.count == 1)
-        #expect(viewModel.progress(for: book.id)?.currentPage == 90)
-    }
-
-    @Test("Las notas de un libro se sustituyen sin tocar las de otro")
-    func updateNotesOnlyThatBook() async {
-        let first = Book(title: "A")
-        let second = Book(title: "B")
-        let storage = SpyStorageProvider(booksToLoad: [first, second])
-        storage.notesToLoad = [BookNote(bookID: first.id, text: "Vieja"), BookNote(bookID: second.id, text: "De B")]
-        let viewModel = await makeViewModel(storage: storage)
-
-        viewModel.updateNotes([BookNote(bookID: first.id, kind: .quote, text: "Nueva", page: 7)], for: first.id)
-
-        #expect(viewModel.notes(for: first.id).map(\.text) == ["Nueva"])
-        #expect(viewModel.notes(for: second.id).map(\.text) == ["De B"])
-    }
-
-    @Test("Valoración media de un libro")
-    func averageRating() async {
-        let book = Book(title: "A")
-        let viewModel = await makeViewModel(storage: SpyStorageProvider(booksToLoad: [book]))
-
-        #expect(viewModel.averageRating(for: book.id) == nil)
-
-        viewModel.updateReviews([
-            BookReview(bookID: book.id, userName: "Ana", rating: 5),
-            BookReview(bookID: book.id, userName: "Luis", rating: 4),
-        ], for: book.id)
-
-        #expect(viewModel.averageRating(for: book.id) == 4.5)
+        #expect(viewModel.books.map(\.title) == ["En el segundo", "Libro nuevo"])
+        #expect(second.savedBooks.last?.map(\.title) == ["En el segundo", "Libro nuevo"])
+        #expect(first.savedBooks.allSatisfy { $0.map(\.title) == ["En el primero"] })
     }
 
     // MARK: - Guardar
@@ -212,22 +157,6 @@ struct BookListViewModelTests {
         await viewModel.lastSave?.value
 
         #expect(storage.savedBooks.last == viewModel.books)
-    }
-
-    @Test("El progreso, las notas y las valoraciones se guardan cada uno en lo suyo")
-    func featureDataIsSaved() async {
-        let book = Book(title: "A")
-        let storage = SpyStorageProvider(booksToLoad: [book])
-        let viewModel = await makeViewModel(storage: storage)
-
-        viewModel.updateProgress(ReadingProgress(bookID: book.id, totalPages: 10, currentPage: 5))
-        viewModel.updateNotes([BookNote(bookID: book.id, text: "Nota")], for: book.id)
-        viewModel.updateReviews([BookReview(bookID: book.id, userName: "Tú", rating: 2)], for: book.id)
-        await viewModel.lastSave?.value
-
-        #expect(storage.savedProgress.last == viewModel.progress)
-        #expect(storage.savedNotes.last == viewModel.notes)
-        #expect(storage.savedReviews.last == viewModel.reviews)
     }
 
     @Test("Los guardados llegan en el orden de los cambios")

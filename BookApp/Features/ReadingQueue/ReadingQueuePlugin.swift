@@ -52,7 +52,7 @@ final class ReadingQueuePlugin: DataPlugin, ViewPlugin {
         return data.orderedBookIDs.compactMap { byID[$0] }
     }
 
-    /// Primer libro de la cola (útil para integraciones como O1 Sugerencia).
+    /// Primer libro de la cola.
     func nextBook(in books: [Book]) -> Book? {
         queuedBooks(from: books).first
     }
@@ -141,6 +141,28 @@ final class ReadingQueuePlugin: DataPlugin, ViewPlugin {
                 print("No se ha guardado la cola de lectura: \(error)")
             }
         }
+    }
+}
+
+// MARK: - MilestoneProvider: las metas que propone esta característica
+
+extension ReadingQueuePlugin: MilestoneProvider {
+    var milestones: [Milestone] {
+        guard isEnabled else { return [] }
+        return [
+            Milestone(id: "o8_queue_planner", title: "Planificador",
+                      description: "Prepara al menos 2 libros en tu cola de lectura.",
+                      systemImage: "list.number", target: 2, current: data.orderedBookIDs.count),
+        ]
+    }
+}
+
+// MARK: - NextBookProvider: el siguiente de la cola, para quien sugiere qué leer
+
+extension ReadingQueuePlugin: NextBookProvider {
+    func suggestedNextBook(in books: [Book]) -> Book? {
+        guard isEnabled else { return nil }
+        return nextBook(in: books)
     }
 }
 #endif

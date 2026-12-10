@@ -36,7 +36,7 @@ struct ImportPreview {
     var duplicates: [ImportCandidate] { candidates.filter(\.isDuplicate) }
 }
 
-/// O3 Importación: convierte el CSV de la exportación (O9) en libros.
+/// O3 Importación: convierte un CSV de la biblioteca en libros.
 /// Es lógica pura, sin interfaz ni ViewModel, para poder probarla sola.
 ///
 /// Formato (el que genera Exportar): primera fila de cabecera con

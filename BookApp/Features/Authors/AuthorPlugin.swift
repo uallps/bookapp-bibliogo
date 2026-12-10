@@ -37,6 +37,8 @@ final class AuthorPlugin: ViewPlugin {
     @ObservationIgnored private let library: BookListViewModel
     @ObservationIgnored private let storageProvider: AuthorStorageProvider
     @ObservationIgnored private let defaults: UserDefaults
+    /// Donde busca la valoración de los libros (si el producto la lleva).
+    @ObservationIgnored private let registry: PluginRegistry
     @ObservationIgnored private var loaded = false
     /// El último guardado: las pruebas lo esperan antes de mirar lo que se ha guardado.
     @ObservationIgnored private(set) var lastSave: Task<Void, Never>?
@@ -46,18 +48,20 @@ final class AuthorPlugin: ViewPlugin {
     init(config: AppConfig,
          library: BookListViewModel,
          storageProvider: AuthorStorageProvider = JSONAuthorStorageProvider(),
-         defaults: UserDefaults = .standard) {
+         defaults: UserDefaults = .standard,
+         registry: PluginRegistry = .shared) {
         self.config = config
         self.library = library
         self.storageProvider = storageProvider
         self.defaults = defaults
+        self.registry = registry
         showProfiles = defaults.object(forKey: Self.showProfilesKey) as? Bool ?? true
         Task { await loadAuthors() }
     }
 
     /// El que usa el registro al cargar el manifiesto del producto.
     convenience init(context: PluginContext) {
-        self.init(config: context.config, library: context.library)
+        self.init(config: context.config, library: context.library, registry: context.registry)
     }
 
     /// Carga las fichas guardadas, solo la primera vez. Si aún no hay fichero, no hay ninguna.
@@ -75,8 +79,10 @@ final class AuthorPlugin: ViewPlugin {
 
     /// Los autores de la biblioteca: los nombres distintos de los libros, en orden alfabético.
     var authors: [AuthorSummary] {
-        AuthorSummary.authors(in: library.books, profiles: data) { [library] id in
-            library.averageRating(for: id)
+        // La valoración de cada libro la da quien cumpla `RatingProvider` (si el producto lo lleva).
+        let ratings = registry.provider(RatingProvider.self)
+        return AuthorSummary.authors(in: library.books, profiles: data) { id in
+            ratings?.averageRating(for: id)
         }
     }
 
@@ -238,6 +244,22 @@ final class AuthorPlugin: ViewPlugin {
                 print("No se han guardado los autores: \(error)")
             }
         }
+    }
+}
+
+// MARK: - MilestoneProvider: las metas que propone esta característica
+
+extension AuthorPlugin: MilestoneProvider {
+    var milestones: [Milestone] {
+        guard isEnabled else { return [] }
+        return [
+            Milestone(id: "o5_author_profile", title: "Detrás de la pluma",
+                      description: "Completa la ficha de al menos un autor.",
+                      systemImage: "person.text.rectangle.fill", target: 1, current: data.profiles.count),
+            Milestone(id: "o5_three_authors", title: "Voces diversas",
+                      description: "Reúne libros de al menos 3 autores distintos.",
+                      systemImage: "person.3.fill", target: 3, current: authors.count),
+        ]
     }
 }
 #endif

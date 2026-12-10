@@ -78,7 +78,6 @@ final class AchievementPlugin: DataPlugin, ViewPlugin {
     var achievements: [AchievementStatus] {
         AchievementCatalog.evaluate(
             library: library,
-            config: config,
             unlockedIDs: data.unlockedIDs,
             registry: registry
         )

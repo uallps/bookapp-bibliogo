@@ -1,3 +1,4 @@
+#if Categorias
 import Foundation
 
 /// F3 Categorías: un enlace entre un libro y una de sus categorías.
@@ -7,3 +8,4 @@ struct BookCategory: Codable, Hashable {
     let bookID: UUID
     let categoryID: UUID
 }
+#endif

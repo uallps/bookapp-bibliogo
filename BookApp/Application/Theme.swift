@@ -130,31 +130,6 @@ extension ReadingStatus {
     }
 }
 
-extension ReadingProgress {
-    /// Color del progreso: verde al terminar.
-    var color: Color {
-        percentage >= 100 ? Color(red: 0.20, green: 0.52, blue: 0.34) : Color.bookAccent
-    }
-}
-
-extension NoteKind {
-    /// Icono que identifica visualmente el tipo de anotación.
-    var systemImage: String {
-        switch self {
-        case .note:  return "note.text"
-        case .quote: return "quote.opening"
-        }
-    }
-
-    /// Color distintivo para notas y citas (paleta BiblioGo).
-    var color: Color {
-        switch self {
-        case .note:  return Color.bookAccent
-        case .quote: return Color(red: 0.48, green: 0.34, blue: 0.46)
-        }
-    }
-}
-
 #if !canImport(SwiftOpenUI)
 /// Portada artesanal generada determinísticamente a partir del título del libro.
 /// Aporta riqueza visual estilo editorial sin necesidad de imágenes externas.

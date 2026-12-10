@@ -1,8 +1,8 @@
+#if Progreso
 import Foundation
 
 /// F1 Progreso: total de páginas, página actual y porcentaje leído.
 /// Va aparte de Book y se enlaza por `bookID`, así el Core no depende de F1.
-/// Forma parte de todos los productos de la línea.
 struct ReadingProgress: Codable, Equatable {
     var bookID: UUID
     var totalPages: Int
@@ -14,3 +14,4 @@ struct ReadingProgress: Codable, Equatable {
         return min(currentPage, totalPages) * 100 / totalPages
     }
 }
+#endif
