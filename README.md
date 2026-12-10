@@ -26,11 +26,11 @@ Un producto es una selección de características. Todos llevan el núcleo comú
 | Coleccionista (Arturo) | O5 Autores y O6 Sagas | esquema `BookApp Coleccionista` | `swift run --traits Coleccionista BookApp` |
 | Vitrina (Javier) | O7 Portadas y O8 Cola de lectura | esquema `BookApp Vitrina` | `swift run --traits Vitrina BookApp` |
 | Gestor (Iván) | O9 Exportación y O10 Gastos | esquema `BookApp Gestor` | `swift run --traits Gestor BookApp` |
-| Completa | Las diez originales | esquema `BookApp Completa` | `swift run --traits Completa BookApp` |
+| Premium | Las diez originales | esquema `BookApp Premium` | `swift run --traits Premium BookApp` |
 
 Una característica suelta también se puede probar con su trait (`swift run --traits Sagas BookApp`), y la otra opción del XOR de O1 con `--traits SugerenciaAleatoria`.
 
-**CI y entregas.** En cada rama de trabajo, `ci.yml` compila el base y la Completa en Xcode y todos los productos en Linux, ejecuta las pruebas (base y Completa), arranca el producto base en Linux y le pasa la prueba de clics en Windows. En `main`, en las PR a `main` y en las etiquetas, `productos.yml` prueba cada producto en los tres sistemas y, si pasa, lo compila en Release, lo empaqueta y hace una captura. En una PR a `main` deja un comentario con los enlaces a los paquetes. Al subir una etiqueta `v*` (por ejemplo, `v1.0.0`) crea una release de GitHub con todos los paquetes.
+**CI y entregas.** En cada rama de trabajo, `ci.yml` compila el base y el Premium en Xcode y todos los productos en Linux, ejecuta las pruebas (base y Premium), arranca el producto base en Linux y le pasa la prueba de clics en Windows. En `main`, en las PR a `main` y en las etiquetas, `productos.yml` prueba cada producto en los tres sistemas y, si pasa, lo compila en Release, lo empaqueta y hace una captura. En una PR a `main` deja un comentario con los enlaces a los paquetes. Al subir una etiqueta `v*` (por ejemplo, `v1.0.0`) crea una release de GitHub con todos los paquetes.
 
 ## Características
 
@@ -158,4 +158,4 @@ Las cinco vistas son obligatorias: en los puntos que no usa, el plugin devuelve 
 - `feat-<usuario>`: la rama de cada miembro, a partir de `develop`. Cuando tiene sus dos características, PR a `develop`.
 - `<usuario>/feat-<nombre>`: una rama por característica, a partir de la rama del miembro. Se fusiona en ella y se borra.
 
-Cada PR se compila y se prueba en la CI en macOS, Linux y Windows, con el producto base y con todas las originales. Antes de abrir una PR, `swift test --traits Completa` tiene que pasar.
+Cada PR se compila y se prueba en la CI en macOS, Linux y Windows, con el producto base y con todas las originales. Antes de abrir una PR, `swift test --traits Premium` tiene que pasar.

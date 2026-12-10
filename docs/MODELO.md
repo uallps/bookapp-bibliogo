@@ -58,7 +58,7 @@ Además, hay relaciones opcionales entre originales. No son restricciones: cada 
 | Coleccionista (Arturo) | + O5, O6 | `Coleccionista` | `BookApp Coleccionista` |
 | Vitrina (Javier) | + O7, O8 | `Vitrina` | `BookApp Vitrina` |
 | Gestor (Iván) | + O9, O10 | `Gestor` | `BookApp Gestor` |
-| Completa | + O1–O10 | `Completa` | `BookApp Completa` |
+| Premium | + O1–O10 | `Premium` | `BookApp Premium` |
 
 ## Cómo se implementa la variabilidad
 
@@ -74,7 +74,7 @@ Además, hay relaciones opcionales entre originales. No son restricciones: cada 
 ## Cómo se comprueba cada producto
 
 - **Pruebas (sesión 10).** `swift test --traits <Producto>` ejecuta las pruebas del núcleo y las de las originales del producto. Las de cada original van dentro de su `#if`. `PluginRegistryTests.productManifestIsValid` comprueba que el manifiesto del producto es válido y lleva sus plugins, en orden.
-- **CI.** En cada rama, `ci.yml` compila todos los productos y ejecuta las pruebas del base y de la Completa en macOS, Linux y Windows.
+- **CI.** En cada rama, `ci.yml` compila todos los productos y ejecuta las pruebas del base y del Premium en macOS, Linux y Windows.
 - **Entregas.** `productos.yml` prueba, compila en Release, empaqueta y captura los 7 productos en los 3 sistemas. Al etiquetar una versión (`v*`), publica una release con todos los paquetes.
 
 ## Cómo se añade un producto

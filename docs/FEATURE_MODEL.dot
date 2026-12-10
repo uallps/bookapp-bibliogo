@@ -76,7 +76,7 @@ digraph FeatureModel {
         <tr><td align="left" balign="left"><b>Coleccionista</b></td><td align="left" balign="left">+ O5, O6</td><td align="left" balign="left">Arturo</td></tr>
         <tr><td align="left" balign="left"><b>Vitrina</b></td><td align="left" balign="left">+ O7, O8</td><td align="left" balign="left">Javier</td></tr>
         <tr><td align="left" balign="left"><b>Gestor</b></td><td align="left" balign="left">+ O9, O10</td><td align="left" balign="left">Iván</td></tr>
-        <tr><td align="left" balign="left"><b>Completa</b></td><td align="left" balign="left">+ O1–O10</td><td align="left" balign="left">—</td></tr>
+        <tr><td align="left" balign="left"><b>Premium</b></td><td align="left" balign="left">+ O1–O10</td><td align="left" balign="left">—</td></tr>
       </table>>]
 
     // Los cuadros, a la derecha y uno encima del otro.

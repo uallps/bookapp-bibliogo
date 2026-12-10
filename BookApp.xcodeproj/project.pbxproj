@@ -18,7 +18,7 @@
 
 /* Begin PBXFileReference section */
 		8589EB2E2E9FF1BD0058A137 /* BookApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BookApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A1B2C32E2E9FF1BD0058A137 /* BookApp Completa.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "BookApp Completa.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B2C32E2E9FF1BD0058A137 /* BookApp Premium.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "BookApp Premium.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1B2C32E2E9FF1BD0058A137 /* BookApp Lector.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "BookApp Lector.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		C1B2C32E2E9FF1BD0058A137 /* BookApp Balance.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "BookApp Balance.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		D1B2C32E2E9FF1BD0058A137 /* BookApp Coleccionista.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "BookApp Coleccionista.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -113,7 +113,7 @@
 			isa = PBXGroup;
 			children = (
 				8589EB2E2E9FF1BD0058A137 /* BookApp.app */,
-				A1B2C32E2E9FF1BD0058A137 /* BookApp Completa.app */,
+				A1B2C32E2E9FF1BD0058A137 /* BookApp Premium.app */,
 				B1B2C32E2E9FF1BD0058A137 /* BookApp Lector.app */,
 				C1B2C32E2E9FF1BD0058A137 /* BookApp Balance.app */,
 				D1B2C32E2E9FF1BD0058A137 /* BookApp Coleccionista.app */,
@@ -149,9 +149,9 @@
 			productReference = 8589EB2E2E9FF1BD0058A137 /* BookApp.app */;
 			productType = "com.apple.product-type.application";
 		};
-		A1B2C32D2E9FF1BD0058A137 /* BookApp Completa */ = {
+		A1B2C32D2E9FF1BD0058A137 /* BookApp Premium */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A1B2C3392E9FF1BF0058A137 /* Build configuration list for PBXNativeTarget "BookApp Completa" */;
+			buildConfigurationList = A1B2C3392E9FF1BF0058A137 /* Build configuration list for PBXNativeTarget "BookApp Premium" */;
 			buildPhases = (
 				A1B2C32A2E9FF1BD0058A137 /* Sources */,
 				A1B2C32B2E9FF1BD0058A137 /* Frameworks */,
@@ -164,11 +164,11 @@
 			fileSystemSynchronizedGroups = (
 				8589EB302E9FF1BD0058A137 /* BookApp */,
 			);
-			name = "BookApp Completa";
+			name = "BookApp Premium";
 			packageProductDependencies = (
 			);
 			productName = BookApp;
-			productReference = A1B2C32E2E9FF1BD0058A137 /* BookApp Completa.app */;
+			productReference = A1B2C32E2E9FF1BD0058A137 /* BookApp Premium.app */;
 			productType = "com.apple.product-type.application";
 		};
 		B1B2C32D2E9FF1BD0058A137 /* BookApp Lector */ = {
@@ -338,7 +338,7 @@
 			projectRoot = "";
 			targets = (
 				8589EB2D2E9FF1BD0058A137 /* BookApp */,
-				A1B2C32D2E9FF1BD0058A137 /* BookApp Completa */,
+				A1B2C32D2E9FF1BD0058A137 /* BookApp Premium */,
 				B1B2C32D2E9FF1BD0058A137 /* BookApp Lector */,
 				C1B2C32D2E9FF1BD0058A137 /* BookApp Balance */,
 				D1B2C32D2E9FF1BD0058A137 /* BookApp Coleccionista */,
@@ -701,13 +701,13 @@
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = es.ual.BookApp.Completa;
+				PRODUCT_BUNDLE_IDENTIFIER = es.ual.BookApp.Premium;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "Completa Sugerencia Logros Importacion ResumenAnual Autores Sagas Portadas ColaLectura Exportacion Gastos $(inherited)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "Premium Sugerencia Logros Importacion ResumenAnual Autores Sagas Portadas ColaLectura Exportacion Gastos $(inherited)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -961,13 +961,13 @@
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = es.ual.BookApp.Completa;
+				PRODUCT_BUNDLE_IDENTIFIER = es.ual.BookApp.Premium;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "Completa Sugerencia Logros Importacion ResumenAnual Autores Sagas Portadas ColaLectura Exportacion Gastos $(inherited)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "Premium Sugerencia Logros Importacion ResumenAnual Autores Sagas Portadas ColaLectura Exportacion Gastos $(inherited)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1267,7 +1267,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A1B2C3392E9FF1BF0058A137 /* Build configuration list for PBXNativeTarget "BookApp Completa" */ = {
+		A1B2C3392E9FF1BF0058A137 /* Build configuration list for PBXNativeTarget "BookApp Premium" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A1B2C33A2E9FF1BF0058A137 /* Debug */,

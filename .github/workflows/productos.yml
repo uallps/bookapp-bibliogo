@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false            # si falla un producto, los demás siguen
       matrix:
-        producto: [Base, Lector, Balance, Coleccionista, Vitrina, Gestor, Completa]
+        producto: [Base, Lector, Balance, Coleccionista, Vitrina, Gestor, Premium]
     steps:
       - uses: actions/checkout@v4
       # Primero las pruebas: si alguna falla, el job se para y no hay paquete.
@@ -42,7 +42,7 @@ jobs:
             Coleccionista) CONDICIONES="Coleccionista Autores Sagas" ;;
             Vitrina)       CONDICIONES="Vitrina Portadas ColaLectura" ;;
             Gestor)        CONDICIONES="Gestor Exportacion Gastos" ;;
-            Completa)      CONDICIONES="Completa Sugerencia Logros Importacion ResumenAnual Autores Sagas Portadas ColaLectura Exportacion Gastos" ;;
+            Premium)      CONDICIONES="Premium Sugerencia Logros Importacion ResumenAnual Autores Sagas Portadas ColaLectura Exportacion Gastos" ;;
           esac
           xcodebuild test -project BookApp.xcodeproj \
             -scheme BookApp -destination 'platform=macOS' \
@@ -92,7 +92,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        producto: [Base, Lector, Balance, Coleccionista, Vitrina, Gestor, Completa]
+        producto: [Base, Lector, Balance, Coleccionista, Vitrina, Gestor, Premium]
     steps:
       - uses: actions/checkout@v4
       - name: Instalar GTK 4
@@ -154,7 +154,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        producto: [Base, Lector, Balance, Coleccionista, Vitrina, Gestor, Completa]
+        producto: [Base, Lector, Balance, Coleccionista, Vitrina, Gestor, Premium]
     defaults:
       run:
         shell: pwsh
@@ -288,7 +288,7 @@ jobs:
       - uses: actions/download-artifact@v4
         continue-on-error: true    # si macOS ha fallado no hay captura, pero se avisa igual
         with:
-          name: captura-Completa-macOS
+          name: captura-Premium-macOS
       - name: Avisar
         run: |
           icono() { [ "$1" = success ] && echo "✅" || { [ "$1" = skipped ] && echo "⏭️" || echo "❌"; }; }
@@ -319,9 +319,9 @@ jobs:
                 ]}]}' > aviso.json
           # Si hay captura, el mensaje la muestra (se adjunta y se cita como attachment://).
           ADJUNTO=()
-          if [ -f captura-Completa-macOS.png ]; then
-            jq '.embeds[0].image = {url: "attachment://captura-Completa-macOS.png"}' aviso.json > tmp.json && mv tmp.json aviso.json
-            ADJUNTO=(-F "files[0]=@captura-Completa-macOS.png")
+          if [ -f captura-Premium-macOS.png ]; then
+            jq '.embeds[0].image = {url: "attachment://captura-Premium-macOS.png"}' aviso.json > tmp.json && mv tmp.json aviso.json
+            ADJUNTO=(-F "files[0]=@captura-Premium-macOS.png")
           fi
           cat aviso.json
           if [ -z "$DISCORD_WEBHOOK" ]; then
