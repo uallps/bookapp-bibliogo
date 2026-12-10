@@ -26,23 +26,26 @@ final class SuggestionPlugin: DataPlugin, ViewPlugin {
     @ObservationIgnored private let library: BookListViewModel
     @ObservationIgnored private let strategy: SuggestionStrategy
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let registry: PluginRegistry
 
     private static let showSuggestionsKey = "showReadingSuggestions"
 
     init(
         library: BookListViewModel,
         strategy: SuggestionStrategy = ActiveSuggestionStrategy.current,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        registry: PluginRegistry = .shared
     ) {
         self.library = library
         self.strategy = strategy
         self.defaults = defaults
+        self.registry = registry
         showSuggestions = defaults.object(forKey: Self.showSuggestionsKey) as? Bool ?? true
     }
 
     /// El que usa el registro al cargar el manifiesto del producto.
     convenience init(context: PluginContext) {
-        self.init(library: context.library)
+        self.init(library: context.library, registry: context.registry)
     }
 
     var strategyName: String { strategy.strategyName }
@@ -100,7 +103,7 @@ final class SuggestionPlugin: DataPlugin, ViewPlugin {
     /// y la cola está activa y no vacía, propone su primer libro pendiente.
     private func firstQueuedBookSuggestion() -> BookSuggestion? {
 #if ColaLectura
-        guard let queuePlugin = PluginRegistry.shared.plugin(ReadingQueuePlugin.self),
+        guard let queuePlugin = registry.plugin(ReadingQueuePlugin.self),
               queuePlugin.isEnabled,
               let nextBook = queuePlugin.nextBook(in: library.books),
               nextBook.status == .pendiente else {

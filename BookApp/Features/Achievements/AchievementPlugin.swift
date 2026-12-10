@@ -33,7 +33,11 @@ final class AchievementPlugin: DataPlugin, ViewPlugin {
     @ObservationIgnored private let library: BookListViewModel
     @ObservationIgnored private let storageProvider: AchievementStorageProvider
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let registry: PluginRegistry
     @ObservationIgnored private var loaded = false
+
+    /// El último guardado lanzado; cada uno espera al anterior (como en el ViewModel).
+    @ObservationIgnored private(set) var lastSave: Task<Void, Never>?
 
     private static let showAchievementsKey = "showAchievements"
 
@@ -41,19 +45,21 @@ final class AchievementPlugin: DataPlugin, ViewPlugin {
         config: AppConfig,
         library: BookListViewModel,
         storageProvider: AchievementStorageProvider = JSONAchievementStorageProvider(),
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        registry: PluginRegistry = .shared
     ) {
         self.config = config
         self.library = library
         self.storageProvider = storageProvider
         self.defaults = defaults
+        self.registry = registry
         showAchievements = defaults.object(forKey: Self.showAchievementsKey) as? Bool ?? true
         Task { await loadAchievements() }
     }
 
     /// El que usa el registro al cargar el manifiesto del producto.
     convenience init(context: PluginContext) {
-        self.init(config: context.config, library: context.library)
+        self.init(config: context.config, library: context.library, registry: context.registry)
     }
 
     /// Carga los logros guardados la primera vez y registra los que ya se cumplan.
@@ -73,7 +79,8 @@ final class AchievementPlugin: DataPlugin, ViewPlugin {
         AchievementCatalog.evaluate(
             library: library,
             config: config,
-            unlockedIDs: data.unlockedIDs
+            unlockedIDs: data.unlockedIDs,
+            registry: registry
         )
     }
 
@@ -131,7 +138,9 @@ final class AchievementPlugin: DataPlugin, ViewPlugin {
 
     private func save() {
         let data = data
-        Task {
+        let previous = lastSave
+        lastSave = Task {
+            await previous?.value
             do {
                 try await storageProvider.saveAchievements(data)
             } catch {

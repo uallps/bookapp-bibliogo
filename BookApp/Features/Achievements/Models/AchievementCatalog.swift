@@ -11,7 +11,8 @@ enum AchievementCatalog {
     static func evaluate(
         library: BookListViewModel,
         config: AppConfig,
-        unlockedIDs: Set<String> = []
+        unlockedIDs: Set<String> = [],
+        registry: PluginRegistry = .shared
     ) -> [AchievementStatus] {
         var results: [AchievementStatus] = []
 
@@ -127,7 +128,7 @@ enum AchievementCatalog {
 
         // MARK: - F3 Categorías
         if config.showCategories,
-           let categoryPlugin = plugin(ofType: CategoryPlugin.self) {
+           let categoryPlugin = plugin(ofType: CategoryPlugin.self, in: registry) {
             let categorizedBooks = books.filter { !categoryPlugin.categories(for: $0.id).isEmpty }.count
             let categoriesCount = categoryPlugin.categories.count
 
@@ -204,7 +205,7 @@ enum AchievementCatalog {
 
         // MARK: - O1 Sugerencia de próxima lectura
 #if Sugerencia
-        if let suggestionPlugin = plugin(ofType: SuggestionPlugin.self), suggestionPlugin.isEnabled {
+        if let suggestionPlugin = plugin(ofType: SuggestionPlugin.self, in: registry), suggestionPlugin.isEnabled {
             results.append(AchievementStatus(
                 definition: AchievementDefinition(
                     id: "o1_suggestion_used",
@@ -221,7 +222,7 @@ enum AchievementCatalog {
 
         // MARK: - O3 Importación
 #if Importacion
-        if let importPlugin = plugin(ofType: ImportPlugin.self), importPlugin.isEnabled {
+        if let importPlugin = plugin(ofType: ImportPlugin.self, in: registry), importPlugin.isEnabled {
             let didImport = !(importPlugin.isError) && (importPlugin.statusMessage?.hasPrefix("Importados") == true)
             results.append(AchievementStatus(
                 definition: AchievementDefinition(
@@ -239,7 +240,7 @@ enum AchievementCatalog {
 
         // MARK: - O4 Resumen anual
 #if ResumenAnual
-        if let annualPlugin = plugin(ofType: AnnualSummaryPlugin.self), annualPlugin.isEnabled {
+        if let annualPlugin = plugin(ofType: AnnualSummaryPlugin.self, in: registry), annualPlugin.isEnabled {
             let recordCount = annualPlugin.records.count
             results.append(AchievementStatus(
                 definition: AchievementDefinition(
@@ -269,7 +270,7 @@ enum AchievementCatalog {
 
         // MARK: - O5 Autores
 #if Autores
-        if let authorPlugin = plugin(ofType: AuthorPlugin.self), authorPlugin.isEnabled {
+        if let authorPlugin = plugin(ofType: AuthorPlugin.self, in: registry), authorPlugin.isEnabled {
             let profileCount = authorPlugin.data.profiles.count
             let distinctAuthors = authorPlugin.authors.count
 
@@ -301,7 +302,7 @@ enum AchievementCatalog {
 
         // MARK: - O6 Sagas y series
 #if Sagas
-        if let sagaPlugin = plugin(ofType: SagaPlugin.self), sagaPlugin.isEnabled {
+        if let sagaPlugin = plugin(ofType: SagaPlugin.self, in: registry), sagaPlugin.isEnabled {
             let sagaCount = sagaPlugin.data.sagas.count
             let completedSagasCount = sagaPlugin.completedSagas(books: books).count
 
@@ -333,7 +334,7 @@ enum AchievementCatalog {
 
         // MARK: - O7 Portadas
 #if Portadas
-        if let coversPlugin = plugin(ofType: BookCoversPlugin.self), coversPlugin.isEnabled {
+        if let coversPlugin = plugin(ofType: BookCoversPlugin.self, in: registry), coversPlugin.isEnabled {
             results.append(AchievementStatus(
                 definition: AchievementDefinition(
                     id: "o7_first_cover",
@@ -350,7 +351,7 @@ enum AchievementCatalog {
 
         // MARK: - O8 Cola de lectura
 #if ColaLectura
-        if let queuePlugin = plugin(ofType: ReadingQueuePlugin.self), queuePlugin.isEnabled {
+        if let queuePlugin = plugin(ofType: ReadingQueuePlugin.self, in: registry), queuePlugin.isEnabled {
             results.append(AchievementStatus(
                 definition: AchievementDefinition(
                     id: "o8_queue_planner",
@@ -367,7 +368,7 @@ enum AchievementCatalog {
 
         // MARK: - O9 Exportación
 #if Exportacion
-        if let exportPlugin = plugin(ofType: ExportPlugin.self), exportPlugin.isEnabled {
+        if let exportPlugin = plugin(ofType: ExportPlugin.self, in: registry), exportPlugin.isEnabled {
             results.append(AchievementStatus(
                 definition: AchievementDefinition(
                     id: "o9_first_export",
@@ -384,7 +385,7 @@ enum AchievementCatalog {
 
         // MARK: - O10 Gasto en libros
 #if Gastos
-        if let expensePlugin = plugin(ofType: ExpensePlugin.self), expensePlugin.isEnabled {
+        if let expensePlugin = plugin(ofType: ExpensePlugin.self, in: registry), expensePlugin.isEnabled {
             let expenseCount = expensePlugin.expenses.count
             let totalSpent = Int(expensePlugin.expenses.reduce(0) { $0 + max(0, $1.price) })
 
@@ -440,8 +441,8 @@ enum AchievementCatalog {
         return results
     }
 
-    private static func plugin<T: FeaturePlugin>(ofType type: T.Type) -> T? {
-        PluginRegistry.shared.plugin(type)
+    private static func plugin<T: FeaturePlugin>(ofType type: T.Type, in registry: PluginRegistry) -> T? {
+        registry.plugin(type)
     }
 }
 #endif
