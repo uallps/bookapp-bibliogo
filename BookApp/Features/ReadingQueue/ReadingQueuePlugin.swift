@@ -18,6 +18,9 @@ final class ReadingQueuePlugin: DataPlugin, ViewPlugin {
     @ObservationIgnored private let storageProvider: ReadingQueueStorageProvider
     @ObservationIgnored private var loaded = false
 
+    /// El último guardado lanzado; cada uno espera al anterior (como en el ViewModel).
+    @ObservationIgnored private(set) var lastSave: Task<Void, Never>?
+
     init(
         library: BookListViewModel,
         storageProvider: ReadingQueueStorageProvider = JSONReadingQueueStorageProvider()
@@ -129,7 +132,9 @@ final class ReadingQueuePlugin: DataPlugin, ViewPlugin {
 
     private func save() {
         let data = data
-        Task {
+        let previous = lastSave
+        lastSave = Task {
+            await previous?.value
             do {
                 try await storageProvider.saveQueue(data)
             } catch {
