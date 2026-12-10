@@ -6,6 +6,16 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		1A2B3C352E9FF1BD0058A137 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8589EB262E9FF1BD0058A137 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8589EB2D2E9FF1BD0058A137;
+			remoteInfo = BookApp;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		8589EB2E2E9FF1BD0058A137 /* BookApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BookApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1B2C32E2E9FF1BD0058A137 /* BookApp Completa.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "BookApp Completa.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -14,12 +24,18 @@
 		D1B2C32E2E9FF1BD0058A137 /* BookApp Coleccionista.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "BookApp Coleccionista.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		E1B2C32E2E9FF1BD0058A137 /* BookApp Vitrina.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "BookApp Vitrina.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		F1B2C32E2E9FF1BD0058A137 /* BookApp Gestor.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "BookApp Gestor.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		1A2B3C2E2E9FF1BD0058A137 /* BookAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BookAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		8589EB302E9FF1BD0058A137 /* BookApp */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = BookApp;
+			sourceTree = "<group>";
+		};
+		1A2B3C302E9FF1BD0058A137 /* BookAppTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BookAppTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -74,6 +90,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1A2B3C2B2E9FF1BD0058A137 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -81,6 +104,7 @@
 			isa = PBXGroup;
 			children = (
 				8589EB302E9FF1BD0058A137 /* BookApp */,
+				1A2B3C302E9FF1BD0058A137 /* BookAppTests */,
 				8589EB2F2E9FF1BD0058A137 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -95,6 +119,7 @@
 				D1B2C32E2E9FF1BD0058A137 /* BookApp Coleccionista.app */,
 				E1B2C32E2E9FF1BD0058A137 /* BookApp Vitrina.app */,
 				F1B2C32E2E9FF1BD0058A137 /* BookApp Gestor.app */,
+				1A2B3C2E2E9FF1BD0058A137 /* BookAppTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -256,6 +281,29 @@
 			productReference = F1B2C32E2E9FF1BD0058A137 /* BookApp Gestor.app */;
 			productType = "com.apple.product-type.application";
 		};
+		1A2B3C2D2E9FF1BD0058A137 /* BookAppTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1A2B3C392E9FF1BF0058A137 /* Build configuration list for PBXNativeTarget "BookAppTests" */;
+			buildPhases = (
+				1A2B3C2A2E9FF1BD0058A137 /* Sources */,
+				1A2B3C2B2E9FF1BD0058A137 /* Frameworks */,
+				1A2B3C2C2E9FF1BD0058A137 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1A2B3C362E9FF1BD0058A137 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				1A2B3C302E9FF1BD0058A137 /* BookAppTests */,
+			);
+			name = BookAppTests;
+			packageProductDependencies = (
+			);
+			productName = BookAppTests;
+			productReference = 1A2B3C2E2E9FF1BD0058A137 /* BookAppTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -268,6 +316,10 @@
 				TargetAttributes = {
 					8589EB2D2E9FF1BD0058A137 = {
 						CreatedOnToolsVersion = 26.0.1;
+					};
+					1A2B3C2D2E9FF1BD0058A137 = {
+						CreatedOnToolsVersion = 26.0.1;
+						TestTargetID = 8589EB2D2E9FF1BD0058A137;
 					};
 				};
 			};
@@ -292,6 +344,7 @@
 				D1B2C32D2E9FF1BD0058A137 /* BookApp Coleccionista */,
 				E1B2C32D2E9FF1BD0058A137 /* BookApp Vitrina */,
 				F1B2C32D2E9FF1BD0058A137 /* BookApp Gestor */,
+				1A2B3C2D2E9FF1BD0058A137 /* BookAppTests */,
 			);
 		};
 /* End PBXProject section */
@@ -340,6 +393,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F1B2C32C2E9FF1BD0058A137 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1A2B3C2C2E9FF1BD0058A137 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -398,7 +458,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1A2B3C2A2E9FF1BD0058A137 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		1A2B3C362E9FF1BD0058A137 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8589EB2D2E9FF1BD0058A137 /* BookApp */;
+			targetProxy = 1A2B3C352E9FF1BD0058A137 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		8589EB372E9FF1BF0058A137 /* Debug */ = {
@@ -1119,6 +1194,58 @@
 			};
 			name = Release;
 		};
+		1A2B3C3A2E9FF1BF0058A137 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = es.ual.BookAppTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BookApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/BookApp";
+				XROS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		1A2B3C3B2E9FF1BF0058A137 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = es.ual.BookAppTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BookApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/BookApp";
+				XROS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1190,6 +1317,15 @@
 			buildConfigurations = (
 				F1B2C33A2E9FF1BF0058A137 /* Debug */,
 				F1B2C33B2E9FF1BF0058A137 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1A2B3C392E9FF1BF0058A137 /* Build configuration list for PBXNativeTarget "BookAppTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1A2B3C3A2E9FF1BF0058A137 /* Debug */,
+				1A2B3C3B2E9FF1BF0058A137 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

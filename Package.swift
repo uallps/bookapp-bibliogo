@@ -11,6 +11,15 @@ let backend: Target.Dependency = .product(name: "BackendWin32", package: "SwiftO
 let backend: Target.Dependency? = nil
 #endif
 
+// Mismos ajustes de Swift que el proyecto de Xcode, para la app y para sus pruebas.
+let swiftSettings: [SwiftSetting] = [
+    .swiftLanguageMode(.v5),
+    .defaultIsolation(MainActor.self),
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+    .enableUpcomingFeature("InferIsolatedConformances"),
+    .enableUpcomingFeature("MemberImportVisibility"),
+]
+
 let package = Package(
     name: "BookApp",
     // Características y productos de la línea: cada trait activo es una variable de
@@ -56,19 +65,20 @@ let package = Package(
             dependencies: [.product(name: "SwiftOpenUI", package: "SwiftOpenUI")] + [backend].compactMap { $0 },
             path: "Compat/SwiftUI"
         ),
-        // Mismos ajustes de Swift que el proyecto de Xcode.
         .executableTarget(
             name: "BookApp",
             dependencies: ["SwiftUI"],
             path: "BookApp",
             exclude: ["Assets.xcassets"],
-            swiftSettings: [
-                .swiftLanguageMode(.v5),
-                .defaultIsolation(MainActor.self),
-                .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
-                .enableUpcomingFeature("InferIsolatedConformances"),
-                .enableUpcomingFeature("MemberImportVisibility"),
-            ]
+            swiftSettings: swiftSettings
+        ),
+        // Las pruebas (sesión 10): `swift test`, o `swift test --traits Balance` para
+        // probar un producto (los #if de las pruebas siguen los traits activos).
+        .testTarget(
+            name: "BookAppTests",
+            dependencies: ["BookApp", "SwiftUI"],
+            path: "BookAppTests",
+            swiftSettings: swiftSettings
         ),
     ]
 )
