@@ -262,6 +262,22 @@ final class ImportPluginTests {
         #expect(plugin.preview == nil)
         #expect(plugin.statusMessage == "Importados 2 libros (1 libro ya estaba y se ha omitido).")
         #expect(!plugin.isError)
+        #expect(plugin.importedCount == 2)
+    }
+
+    @Test("El contador de importados suma cada importación y no cambia al leer otro fichero")
+    func importedCountAccumulates() async throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (plugin, _, _) = await makePlugin()
+
+        plugin.loadPreview(from: try writeCSV("Titulo\nA\nB\n", in: directory))
+        plugin.importPreview()
+        plugin.loadPreview(from: try writeCSV("Titulo\nC\n", in: directory))
+        plugin.importPreview()
+        plugin.loadPreview(from: try writeCSV("Titulo\nA\n", in: directory))     // ya está: no suma
+
+        #expect(plugin.importedCount == 3)
     }
 
     @Test("Los libros importados se guardan de una sola vez")
@@ -295,7 +311,34 @@ final class ImportPluginTests {
         #expect(library.books.count == 1)
         #expect(plugin.isError)
         #expect(plugin.statusMessage == "Todos los libros del fichero ya están en tu biblioteca.")
+        #expect(plugin.importedCount == 0)
     }
+
+#if Logros
+    // Con O2 en el producto: el logro de importar se consigue al importar y no se pierde
+    // al leer otro fichero (antes dependía del texto del último mensaje).
+    @Test("Logro «Nueva estantería» (O2): se consigue al importar y se mantiene")
+    func importAchievement() async throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (plugin, library, _) = await makePlugin()
+        let registry = PluginRegistry()
+        registry.register(plugin)
+        func importProgress() -> Int? {
+            AchievementCatalog.evaluate(library: library, config: config, registry: registry)
+                .first { $0.id == "o3_first_import" }?.current
+        }
+
+        #expect(importProgress() == 0)
+
+        plugin.loadPreview(from: try writeCSV("Titulo\nDune\n", in: directory))
+        plugin.importPreview()
+        #expect(importProgress() == 1)
+
+        plugin.loadPreview(from: try writeCSV("Titulo\nOtro\n", in: directory))
+        #expect(importProgress() == 1)
+    }
+#endif
 
     @Test("Si el fichero no existe, avisa del error y no hay vista previa")
     func missingFile() async throws {

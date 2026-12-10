@@ -137,9 +137,10 @@ final class AnnualSummaryPluginTests {
     }
 
     /// La biblioteca (con un espía) y el plugin registrado en su registro, como en la app.
-    func makePlugin(books: [Book] = [], storage: SpyFinishRecordStorageProvider = SpyFinishRecordStorageProvider())
+    /// Las pruebas de las cifras extra le pasan el registro para añadir el plugin de gastos o de sagas.
+    func makePlugin(books: [Book] = [], storage: SpyFinishRecordStorageProvider = SpyFinishRecordStorageProvider(),
+                    registry: PluginRegistry = PluginRegistry())
         async -> (AnnualSummaryPlugin, BookListViewModel) {
-        let registry = PluginRegistry()
         let library = await makeViewModel(storage: SpyStorageProvider(booksToLoad: books), registry: registry)
         let plugin = AnnualSummaryPlugin(library: library, storageProvider: storage, defaults: defaults,
                                          calendar: testCalendar, registry: registry)
@@ -266,6 +267,67 @@ final class AnnualSummaryPluginTests {
 
         #expect(plugin.extras.isEmpty)
     }
+
+#if Gastos
+    // Con O10 en el producto: lo gastado en libros comprados el año que se ve.
+    @Test("Cifra extra de O10: el gasto en libros del año elegido")
+    func expenseExtra() async {
+        let registry = PluginRegistry()
+        let (plugin, library) = await makePlugin(registry: registry)
+        let expenses = ExpensePlugin(library: library, storageProvider: SpyExpenseStorageProvider(), defaults: defaults)
+        await expenses.loadExpenses()
+        registry.register(expenses)
+        expenses.setExpense(BookExpense(bookID: UUID(), price: 20, purchaseYear: 2025))
+        expenses.setExpense(BookExpense(bookID: UUID(), price: 17.5, purchaseYear: 2025))
+        expenses.setExpense(BookExpense(bookID: UUID(), price: 9, purchaseYear: 2024))
+
+        plugin.selectedYear = 2025
+        let extra = plugin.extras.first { $0.id == "gastos" }
+
+        #expect(extra?.label == "Gasto en libros")
+        #expect(extra?.value == BookExpense.formatCurrency(37.5))
+
+        // Si el gasto está oculto en Ajustes, el resumen tampoco lo enseña.
+        expenses.showExpenses = false
+        #expect(plugin.extras.first { $0.id == "gastos" } == nil)
+    }
+#endif
+
+#if Sagas
+    // Con O6 en el producto: las sagas cuyo último libro se terminó el año que se ve.
+    @Test("Cifra extra de O6: las sagas terminadas en el año elegido")
+    func sagaExtra() async throws {
+        let dune = Book(title: "Dune", status: .terminado)
+        let mesias = Book(title: "El mesías de Dune", status: .terminado)
+        let fundacion = Book(title: "Fundación", status: .terminado)
+        let pendiente = Book(title: "Segunda Fundación")
+        let registry = PluginRegistry()
+        let (plugin, library) = await makePlugin(books: [dune, mesias, fundacion, pendiente], registry: registry)
+        let sagas = SagaPlugin(library: library, storageProvider: SpySagaStorageProvider(), defaults: defaults)
+        await sagas.loadSagas()
+        registry.register(sagas)
+        let duneSaga = try #require(sagas.addSaga(named: "Dune"))
+        sagas.setSaga(duneSaga, for: dune.id)
+        sagas.setSaga(duneSaga, for: mesias.id)
+        let fundacionSaga = try #require(sagas.addSaga(named: "Fundación"))
+        sagas.setSaga(fundacionSaga, for: fundacion.id)
+        sagas.setSaga(fundacionSaga, for: pendiente.id)       // le falta un libro: no está terminada
+        plugin.setFinishDate(makeDate(year: 2024, month: 11, day: 1), for: dune.id)
+        plugin.setFinishDate(makeDate(year: 2025, month: 2, day: 1), for: mesias.id)
+        plugin.setFinishDate(makeDate(year: 2025, month: 3, day: 1), for: fundacion.id)
+
+        // Cuenta el año del último libro de la saga, no el del primero.
+        plugin.selectedYear = 2025
+        let extra2025 = plugin.extras.first { $0.id == "sagas" }
+        #expect(extra2025?.label == "Saga terminada")
+        #expect(extra2025?.value == "Dune")
+
+        plugin.selectedYear = 2024
+        let extra2024 = plugin.extras.first { $0.id == "sagas" }
+        #expect(extra2024?.label == "Sagas terminadas")
+        #expect(extra2024?.value == "Ninguna")
+    }
+#endif
 
     @Test("El ajuste «Mostrar resumen anual» se guarda y apaga la pantalla")
     func settingHidesScreen() async {
