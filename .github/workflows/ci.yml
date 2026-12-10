@@ -1,7 +1,8 @@
 name: CI
 
-# Compila BookApp en los tres sistemas. En Linux la arranca y guarda capturas;
-# en Windows además pulsa los controles y comprueba la lista (scripts en .github/scripts/).
+# Compila BookApp en los tres sistemas y ejecuta sus pruebas (sesión 10). En Linux la
+# arranca y guarda capturas; en Windows además pulsa los controles y comprueba la lista
+# (scripts en .github/scripts/).
 #
 # Solo se lanza en las ramas de trabajo. En main y en las etiquetas ya compila, empaqueta
 # y captura todos los productos el flujo «Productos» (productos.yml), y repetirlo aquí
@@ -21,6 +22,11 @@ jobs:
           for scheme in "BookApp" "BookApp Completa"; do
             xcodebuild -project BookApp.xcodeproj -scheme "$scheme" -destination 'platform=macOS' build CODE_SIGNING_ALLOWED=NO
           done
+      - name: Pruebas (producto Completa, con el SwiftUI de Apple)
+        run: |
+          xcodebuild test -project BookApp.xcodeproj -scheme BookApp -destination 'platform=macOS' \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS="DEBUG Completa Sugerencia Logros Importacion ResumenAnual Autores Sagas Portadas ColaLectura Exportacion Gastos" \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
 
   linux:
     runs-on: ubuntu-latest
@@ -33,6 +39,10 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libgtk-4-dev libfontconfig-dev xvfb xdotool imagemagick fonts-dejavu
       - name: Compilar
         run: swift build --product BookApp
+      - name: Pruebas (producto base y Completa)
+        run: |
+          swift test
+          swift test --traits Completa
       - name: Compilar los productos de la línea (uno por miembro, Completa y el XOR de O1)
         run: |
           for producto in Lector Balance Coleccionista Vitrina Gestor Completa SugerenciaAleatoria; do
@@ -71,6 +81,10 @@ jobs:
         run: ./.github/scripts/windows-ui.ps1
       - name: Compilar el producto Completa
         run: swift build --product BookApp --traits Completa
+      - name: Pruebas (producto Completa)
+        run: |
+          swift test --traits Completa
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Compilar el producto con la sugerencia aleatoria (XOR)
         run: swift build --product BookApp --traits SugerenciaAleatoria
       - uses: actions/upload-artifact@v4
