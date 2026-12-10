@@ -28,6 +28,9 @@ final class BookCoversPlugin: DataPlugin, ViewPlugin {
     @ObservationIgnored private let storageProvider: CoverStorageProvider
     @ObservationIgnored private var loadTask: Task<Void, Never>?
 
+    /// El último guardado lanzado; cada uno espera al anterior (como en el ViewModel).
+    @ObservationIgnored private(set) var lastSave: Task<Void, Never>?
+
     init(storageProvider: CoverStorageProvider = JSONCoverStorageProvider()) {
         self.storageProvider = storageProvider
         Task { await loadCovers() }
@@ -197,7 +200,9 @@ final class BookCoversPlugin: DataPlugin, ViewPlugin {
 
     private func saveEntries() {
         let entries = entries
-        Task {
+        let previous = lastSave
+        lastSave = Task {
+            await previous?.value
             do {
                 try await storageProvider.saveEntries(entries)
             } catch {
