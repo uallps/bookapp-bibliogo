@@ -71,9 +71,29 @@ BookApp/
 └── Infrastructure/    Persistence (StorageProvider, JSON, Mock) y Plugins (registro y protocolos)
 ```
 
-## Plugins
+## Plugins (desde la sesión 7; registro por manifiesto desde la sesión 11)
 
-Cada característica original es un plugin en su carpeta de `Features/`. El núcleo no nombra ningún plugin: los pide al registro (`PluginRegistry.shared`) y muestra lo que le devuelve. El único sitio donde aparece cada plugin es su registro en `BookApp.swift`, dentro de su trait.
+Cada característica original es un plugin en su carpeta de `Features/`. El núcleo no nombra ningún plugin: los pide al registro (`PluginRegistry.shared`) y muestra lo que le devuelve.
+
+`BookApp/Application/PluginManifest.swift` es el único fichero que nombra los plugins: la lista de tipos del producto, con un `#if` por característica. Al arrancar, el registro (`PluginRegistry.load`) comprueba que cada plugin tiene los que requiere (`requires`), los crea en ese orden y les pasa un `PluginContext` con la configuración, la biblioteca y el registro. Si falta un plugin requerido, o dos se requieren en círculo, lanza `PluginError` y la app no arranca.
+
+| Plugin | Característica (trait) | Requiere |
+|---|---|---|
+| `CategoryPlugin` | F3 Categorías (común, en todos los productos) | — |
+| `SuggestionPlugin` | O1 `Sugerencia` | — |
+| `AchievementPlugin` | O2 `Logros` | — |
+| `ImportPlugin` | O3 `Importacion` | `CategoryPlugin`: crea y enlaza las categorías de los libros importados |
+| `AnnualSummaryPlugin` | O4 `ResumenAnual` | — |
+| `AuthorPlugin` | O5 `Autores` | — |
+| `SagaPlugin` | O6 `Sagas` | — |
+| `BookCoversPlugin` | O7 `Portadas` | — |
+| `ReadingQueuePlugin` | O8 `ColaLectura` | — |
+| `ExportPlugin` | O9 `Exportacion` | `CategoryPlugin`: exporta las categorías de cada libro |
+| `ExpensePlugin` | O10 `Gastos` | — |
+
+Las restricciones con F3 se comprueban al arrancar (F3 es común y no tiene trait). La de la sugerencia aleatoria (la opción del XOR de O1 requiere O1) se comprueba también al configurar (`enabledTraits` en `Package.swift`) y al compilar (`#error` en el manifiesto). Las relaciones opcionales entre originales (la sugerencia usa la cola si está; el resumen, los gastos y las sagas; los logros, todas) no son `requires`: cada plugin busca el otro con `PluginRegistry.shared.plugin(Tipo.self)` dentro de su `#if`.
+
+Para añadir un plugin: una carpeta en `Features/`, una clase que cumpla `DataPlugin`, `ViewPlugin` o las dos, con su `init(context:)` (y `requires` si necesita otro), y un bloque `#if` en el manifiesto.
 
 | Protocolo | Para qué | Métodos |
 |---|---|---|
@@ -82,7 +102,7 @@ Cada característica original es un plugin en su carpeta de `Features/`. El núc
 
 Las cinco vistas son obligatorias: en los puntos que no usa, el plugin devuelve `EmptyView()` (por ejemplo, `func screenView() -> EmptyView { EmptyView() }`) y el registro no lo muestra. No llevan versión por defecto porque Swift la elegiría en lugar de la del plugin y su vista no se vería. `filterBooks`, `screenTitle`, `isEnabled` y `bookCoverView` sí tienen versión por defecto (`bookCoverView` devuelve `AnyView?`, sin tipo asociado, y nil significa que el plugin no cambia la portada; lo usa O7 Portadas). `isEnabled` decide si sus vistas se ven (normalmente, un ajuste); su ajuste se ve siempre. F3 Categorías es el ejemplo completo.
 
-- Si el plugin necesita los libros o cambiarlos (por ejemplo, empezar a leer uno), recibe la biblioteca al crearse: `MiPlugin(config: config, library: viewModel)`.
+- Si el plugin necesita los libros o cambiarlos (por ejemplo, empezar a leer uno), los toma de la biblioteca de su contexto: `context.library`.
 - Los plugins ya no se ponen en el entorno con `.environment(...)`: sus vistas reciben el plugin o sus datos como parámetros.
 
 ## Flujo de trabajo
