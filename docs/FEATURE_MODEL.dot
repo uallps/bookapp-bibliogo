@@ -11,30 +11,31 @@ digraph FeatureModel {
 
     Root [label="BookApp", fillcolor="#e8e8e8", fontsize=15, penwidth=2, width=1.2]
 
-    // ---------- Núcleo común: en todos los productos ----------
-    Comun [label="Núcleo común\n(todos los productos)", fillcolor="#dce9f7"]
-    Core  [label="Biblioteca (Core): título, autor, estado;\nalta, edición, borrado; JSON", fillcolor="#dce9f7", width=3.3]
-    F1 [label="F1 Progreso", fillcolor="#dce9f7"]
-    F2 [label="F2 Notas y citas", fillcolor="#dce9f7"]
-    F3 [label="F3 Categorías", fillcolor="#dce9f7"]
-    F4 [label="F4 Valoraciones", fillcolor="#dce9f7"]
-    F5 [label="F5 Estadísticas", fillcolor="#dce9f7"]
-    Root -> Comun [arrowhead=dot]
-    Comun -> {Core F1 F2 F3 F4 F5} [arrowhead=dot]
+    // ---------- Core: obligatorio ----------
+    Core  [label="Core: biblioteca\nid, título, autor, estado;\nañadir, editar, borrar, guardar", fillcolor="#dce9f7", width=3.3]
+    Root -> Core [arrowhead=dot]
+
+    // ---------- Comunes F1–F5: cada una, hija opcional independiente ----------
+    F1 [label="F1 Progreso (Hugo)\ntrait Progreso", fillcolor="#eef4fb", width=3.3]
+    F2 [label="F2 Notas y citas (Sergio)\ntrait Notas", fillcolor="#eef4fb", width=3.3]
+    F3 [label="F3 Categorías (Arturo)\ntrait Categorias", fillcolor="#eef4fb", width=3.3]
+    F4 [label="F4 Valoraciones (Javier)\ntrait Valoraciones", fillcolor="#eef4fb", width=3.3]
+    F5 [label="F5 Estadísticas (Iván)\ntrait Estadisticas", fillcolor="#eef4fb", width=3.3]
+    Root -> {F1 F2 F3 F4 F5} [arrowhead=odot]
 
     // ---------- Originales: una por trait ----------
     Orig [label="Originales\n(una por trait)", fillcolor="#e3f3e3"]
-    Root -> Orig [arrowhead=dot]
-    O1  [label="O1 Sugerencia  ·  Sugerencia", fillcolor="#e3f3e3", width=3.3]
-    O2  [label="O2 Logros  ·  Logros", fillcolor="#e3f3e3", width=3.3]
-    O3  [label="O3 Importación  ·  Importacion", fillcolor="#e3f3e3", width=3.3]
-    O4  [label="O4 Resumen anual  ·  ResumenAnual", fillcolor="#e3f3e3", width=3.3]
-    O5  [label="O5 Autores  ·  Autores", fillcolor="#e3f3e3", width=3.3]
-    O6  [label="O6 Sagas y series  ·  Sagas", fillcolor="#e3f3e3", width=3.3]
-    O7  [label="O7 Portadas  ·  Portadas", fillcolor="#e3f3e3", width=3.3]
-    O8  [label="O8 Cola de lectura  ·  ColaLectura", fillcolor="#e3f3e3", width=3.3]
-    O9  [label="O9 Exportación  ·  Exportacion", fillcolor="#e3f3e3", width=3.3]
-    O10 [label="O10 Gastos  ·  Gastos", fillcolor="#e3f3e3", width=3.3]
+    Root -> Orig [arrowhead=odot]
+    O1  [label="O1 Sugerencia (Sergio)\ntrait Sugerencia", fillcolor="#e3f3e3", width=3.3]
+    O2  [label="O2 Logros (Sergio)\ntrait Logros", fillcolor="#e3f3e3", width=3.3]
+    O3  [label="O3 Importación (Hugo)\ntrait Importacion", fillcolor="#e3f3e3", width=3.3]
+    O4  [label="O4 Resumen anual (Hugo)\ntrait ResumenAnual", fillcolor="#e3f3e3", width=3.3]
+    O5  [label="O5 Autores (Arturo)\ntrait Autores", fillcolor="#e3f3e3", width=3.3]
+    O6  [label="O6 Sagas y series (Arturo)\ntrait Sagas", fillcolor="#e3f3e3", width=3.3]
+    O7  [label="O7 Portadas (Javier)\ntrait Portadas", fillcolor="#e3f3e3", width=3.3]
+    O8  [label="O8 Cola de lectura (Javier)\ntrait ColaLectura", fillcolor="#e3f3e3", width=3.3]
+    O9  [label="O9 Exportación (Iván)\ntrait Exportacion", fillcolor="#e3f3e3", width=3.3]
+    O10 [label="O10 Gastos (Iván)\ntrait Gastos", fillcolor="#e3f3e3", width=3.3]
     Orig -> {O1 O2 O3 O4 O5 O6 O7 O8 O9 O10} [arrowhead=odot]
 
     // O1: estrategia XOR (el trait SugerenciaAleatoria elige la aleatoria)
@@ -58,29 +59,30 @@ digraph FeatureModel {
         <tr><td align="left" balign="left">O3 Importación ⇒ F3 Categorías</td></tr>
         <tr><td align="left" balign="left">O9 Exportación ⇒ F3 Categorías</td></tr>
         <tr><td align="left" balign="left">Aleatoria ⇒ O1 Sugerencia</td></tr>
-        <tr><td align="left" balign="left"><font point-size="10" color="#555555">Las comprueba el registro al arrancar (PluginError);<br align="left"/>la última, también enabledTraits y #error.</font></td></tr>
-        <tr><td align="left" balign="left"><b>Si están en el mismo producto</b></td></tr>
+        <tr><td align="left" balign="left"><font point-size="10" color="#555555">Al configurar (enabledTraits), al compilar (#error)<br align="left"/>y al arrancar (requires del registro).</font></td></tr>
+        <tr><td align="left" balign="left"><b>Si están en el mismo producto</b> (contratos)</td></tr>
+        <tr><td align="left" balign="left">O1, O3, O4, O9 usan las páginas de F1</td></tr>
+        <tr><td align="left" balign="left">O3, O4, O5, O9 usan la valoración de F4</td></tr>
         <tr><td align="left" balign="left">O1 propone el primer libro de O8</td></tr>
         <tr><td align="left" balign="left">O4 muestra el gasto del año (O10)<br align="left"/>y las sagas terminadas (O6)</td></tr>
-        <tr><td align="left" balign="left">O3 lee el CSV que genera O9</td></tr>
-        <tr><td align="left" balign="left">O2 añade logros de cada característica incluida</td></tr>
-        <tr><td align="left" balign="left"><font point-size="10" color="#555555">F1–F5 se compilan siempre y se muestran<br align="left"/>u ocultan en Ajustes.</font></td></tr>
+        <tr><td align="left" balign="left">O2 reúne las metas de todas</td></tr>
       </table>>]
 
     Productos [shape=plaintext, style="", width=0, label=<
       <table border="1" cellborder="1" cellspacing="0" cellpadding="5" color="#999999" bgcolor="white">
         <tr><td colspan="3" bgcolor="#eeeeee"><b>Productos (trait / esquema de Xcode)</b></td></tr>
-        <tr><td align="left" balign="left"><b>Base</b></td><td align="left" balign="left">Núcleo y F1–F5</td><td align="left" balign="left">—</td></tr>
-        <tr><td align="left" balign="left"><b>Lector</b></td><td align="left" balign="left">+ O1, O2</td><td align="left" balign="left">Sergio</td></tr>
-        <tr><td align="left" balign="left"><b>Balance</b></td><td align="left" balign="left">+ O3, O4</td><td align="left" balign="left">Hugo</td></tr>
-        <tr><td align="left" balign="left"><b>Coleccionista</b></td><td align="left" balign="left">+ O5, O6</td><td align="left" balign="left">Arturo</td></tr>
-        <tr><td align="left" balign="left"><b>Vitrina</b></td><td align="left" balign="left">+ O7, O8</td><td align="left" balign="left">Javier</td></tr>
-        <tr><td align="left" balign="left"><b>Gestor</b></td><td align="left" balign="left">+ O9, O10</td><td align="left" balign="left">Iván</td></tr>
-        <tr><td align="left" balign="left"><b>Premium</b></td><td align="left" balign="left">+ O1–O10</td><td align="left" balign="left">—</td></tr>
+        <tr><td align="left" balign="left"><b>Base</b></td><td align="left" balign="left">Solo el Core</td><td align="left" balign="left">—</td></tr>
+        <tr><td align="left" balign="left"><b>Común</b></td><td align="left" balign="left">Core + F1–F5</td><td align="left" balign="left">—</td></tr>
+        <tr><td align="left" balign="left"><b>Lector</b></td><td align="left" balign="left">Común + O1, O2</td><td align="left" balign="left">Sergio</td></tr>
+        <tr><td align="left" balign="left"><b>Balance</b></td><td align="left" balign="left">Común + O3, O4</td><td align="left" balign="left">Hugo</td></tr>
+        <tr><td align="left" balign="left"><b>Coleccionista</b></td><td align="left" balign="left">Común + O5, O6</td><td align="left" balign="left">Arturo</td></tr>
+        <tr><td align="left" balign="left"><b>Vitrina</b></td><td align="left" balign="left">Común + O7, O8</td><td align="left" balign="left">Javier</td></tr>
+        <tr><td align="left" balign="left"><b>Gestor</b></td><td align="left" balign="left">Común + O9, O10</td><td align="left" balign="left">Iván</td></tr>
+        <tr><td align="left" balign="left"><b>Premium</b></td><td align="left" balign="left">Core, F1–F5 + O1–O10</td><td align="left" balign="left">—</td></tr>
       </table>>]
 
     // Los cuadros, a la derecha y uno encima del otro.
-    O1a -> Restricciones [style=invis]
+    O1b -> Restricciones [style=invis]
     O9b -> Productos [style=invis]
     Restricciones -> Productos [style=invis]
     { rank=same; Restricciones; Productos }
