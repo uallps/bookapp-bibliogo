@@ -50,6 +50,11 @@ final class AnnualSummaryPlugin: DataPlugin, ViewPlugin {
         Task { await loadRecords() }
     }
 
+    /// El que usa el registro al cargar el manifiesto del producto.
+    convenience init(context: PluginContext) {
+        self.init(library: context.library)
+    }
+
     /// Carga las fechas guardadas, solo la primera vez. Si aún no hay fichero, no hay ninguna.
     func loadRecords() async {
         guard !loaded else { return }
@@ -137,8 +142,8 @@ final class AnnualSummaryPlugin: DataPlugin, ViewPlugin {
 
     /// Otro plugin registrado, para leer sus datos. Se busca en el registro (no se recibe
     /// en el init), así el resumen no depende del orden en que se registran.
-    private func plugin<T>(ofType type: T.Type) -> T? {
-        PluginRegistry.shared.plugins.lazy.compactMap { $0 as? T }.first
+    private func plugin<T: FeaturePlugin>(ofType type: T.Type) -> T? {
+        PluginRegistry.shared.plugin(type)
     }
 
     /// Los años que se pueden ver: los que tienen algún libro terminado y el actual.

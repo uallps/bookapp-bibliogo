@@ -53,6 +53,11 @@ final class AuthorPlugin: ViewPlugin {
         Task { await loadAuthors() }
     }
 
+    /// El que usa el registro al cargar el manifiesto del producto.
+    convenience init(context: PluginContext) {
+        self.init(config: context.config, library: context.library)
+    }
+
     /// Carga las fichas guardadas, solo la primera vez. Si aún no hay fichero, no hay ninguna.
     func loadAuthors() async {
         guard !loaded else { return }

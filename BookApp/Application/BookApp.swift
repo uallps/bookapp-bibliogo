@@ -7,55 +7,18 @@ struct BookApp: App {
     @State private var viewModel: BookListViewModel
     @State private var selection: String? = "biblioteca"
 
-    /// Los plugins se crean y se registran una sola vez, al arrancar la app.
-    /// Es el único sitio del código que nombra cada plugin.
+    /// Los plugins los crea el registro una sola vez, al arrancar la app. La app no nombra
+    /// ninguno: le pasa al registro el manifiesto del producto (PluginManifest).
+    /// Un producto mal configurado (un plugin sin los que requiere) no arranca.
     init() {
         let config = AppConfig()
-        // La biblioteca: los plugins que necesitan los libros (o cambiarlos) la reciben al crearse.
+        // La biblioteca: los plugins que necesitan los libros (o cambiarlos) la reciben en su contexto.
         let viewModel = BookListViewModel()
-        // F3 Categorías: plugin común, se registra siempre (sin trait).
-        PluginRegistry.shared.register(CategoryPlugin(config: config))
-        // Las originales se registran aquí, cada una dentro de su trait:
-#if Sugerencia
-        // O1 Sugerencia de próxima lectura: propone el siguiente libro pendiente.
-        PluginRegistry.shared.register(SuggestionPlugin(library: viewModel))
-#endif
-#if Logros
-        // O2 Logros e insignias: solo aparecen los de las características incluidas en el producto.
-        PluginRegistry.shared.register(AchievementPlugin(config: config, library: viewModel))
-#endif
-#if Autores
-        // O5 Autores: fichas de autor y filtro por autor.
-        PluginRegistry.shared.register(AuthorPlugin(config: config, library: viewModel))
-#endif
-#if Sagas
-        // O6 Sagas y series: libros agrupados en orden y cuál toca leer después.
-        PluginRegistry.shared.register(SagaPlugin(library: viewModel))
-#endif
-#if Portadas
-        // O7 Foto de la portada: portadas personalizadas o buscadas en internet.
-        PluginRegistry.shared.register(BookCoversPlugin())
-#endif
-#if ColaLectura
-        // O8 Cola de lectura: orden de los próximos libros.
-        PluginRegistry.shared.register(ReadingQueuePlugin(library: viewModel))
-#endif
-#if Exportacion
-        // O9 Exportación: exportación a CSV y Markdown.
-        PluginRegistry.shared.register(ExportPlugin(library: viewModel))
-#endif
-#if Gastos
-        // O10 Gasto en libros: precio de cada libro y gasto por año.
-        PluginRegistry.shared.register(ExpensePlugin(library: viewModel))
-#endif
-#if Importacion
-        // O3 Importación: libros desde un CSV como el que genera la exportación.
-        PluginRegistry.shared.register(ImportPlugin(library: viewModel))
-#endif
-#if ResumenAnual
-        // O4 Resumen anual: libros terminados, páginas y lo más destacado de un año.
-        PluginRegistry.shared.register(AnnualSummaryPlugin(library: viewModel))
-#endif
+        do {
+            try PluginRegistry.shared.load(PluginManifest.plugins, config: config, library: viewModel)
+        } catch {
+            fatalError("Producto no válido: \(error)")
+        }
         _config = State(wrappedValue: config)
         _viewModel = State(wrappedValue: viewModel)
     }

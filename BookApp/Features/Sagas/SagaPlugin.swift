@@ -46,6 +46,11 @@ final class SagaPlugin: DataPlugin, ViewPlugin {
         Task { await loadSagas() }
     }
 
+    /// El que usa el registro al cargar el manifiesto del producto.
+    convenience init(context: PluginContext) {
+        self.init(library: context.library)
+    }
+
     /// Carga las sagas guardadas, solo la primera vez. Si aún no hay fichero, no hay ninguna.
     func loadSagas() async {
         guard !loaded else { return }

@@ -40,6 +40,11 @@ final class SuggestionPlugin: DataPlugin, ViewPlugin {
         showSuggestions = defaults.object(forKey: Self.showSuggestionsKey) as? Bool ?? true
     }
 
+    /// El que usa el registro al cargar el manifiesto del producto.
+    convenience init(context: PluginContext) {
+        self.init(library: context.library)
+    }
+
     var strategyName: String { strategy.strategyName }
     var strategyDescription: String { strategy.strategyDescription }
     var usesTimeAndLength: Bool { ActiveSuggestionStrategy.isTimeAndLength }
@@ -95,7 +100,7 @@ final class SuggestionPlugin: DataPlugin, ViewPlugin {
     /// y la cola está activa y no vacía, propone su primer libro pendiente.
     private func firstQueuedBookSuggestion() -> BookSuggestion? {
 #if ColaLectura
-        guard let queuePlugin = PluginRegistry.shared.plugins.first(where: { $0 is ReadingQueuePlugin }) as? ReadingQueuePlugin,
+        guard let queuePlugin = PluginRegistry.shared.plugin(ReadingQueuePlugin.self),
               queuePlugin.isEnabled,
               let nextBook = queuePlugin.nextBook(in: library.books),
               nextBook.status == .pendiente else {

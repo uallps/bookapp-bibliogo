@@ -33,6 +33,11 @@ final class BookCoversPlugin: DataPlugin, ViewPlugin {
         Task { await loadCovers() }
     }
 
+    /// El que usa el registro al cargar el manifiesto del producto.
+    convenience init(context: PluginContext) {
+        self.init()
+    }
+
     func loadCovers() async {
         if let existingTask = loadTask {
             await existingTask.value
