@@ -13,9 +13,9 @@ let backend: Target.Dependency? = nil
 
 let package = Package(
     name: "BookApp",
-    // Productos de la línea: cada trait activo es una variable de compilación (#if Prestamos...).
-    // F1–F5 forman parte de todos los productos; las originales O1–O10 son opcionales.
-    // En Xcode, el target «BookApp Completa» activa todas las originales.
+    // Características y productos de la línea: cada trait activo es una variable de
+    // compilación (#if Sagas...). F1–F5 forman parte de todos los productos; las originales
+    // O1–O10 son opcionales. En Xcode, cada producto es un target con su esquema compartido.
     traits: [
         .trait(name: "Sugerencia",          description: "O1: sugerencia de próxima lectura"),
         .trait(name: "SugerenciaAleatoria", description: "O1a: sugerencia aleatoria (XOR con tiempo y extensión)", enabledTraits: ["Sugerencia"]),
@@ -28,6 +28,23 @@ let package = Package(
         .trait(name: "ColaLectura",  description: "O8: cola de lectura"),
         .trait(name: "Exportacion",  description: "O9: exportación a CSV y Markdown"),
         .trait(name: "Gastos",       description: "O10: gasto en libros"),
+
+        // Productos de la línea (sesión 9): un producto es una selección de características.
+        // Todos llevan el núcleo común (F1–F5); cada miembro del equipo tiene el suyo con
+        // sus dos originales, y Completa las lleva todas. Sin traits, el producto base.
+        .trait(name: "Lector",        description: "Producto de Sergio: sugerencia y logros",
+               enabledTraits: ["Sugerencia", "Logros"]),
+        .trait(name: "Balance",       description: "Producto de Hugo: importación y resumen anual",
+               enabledTraits: ["Importacion", "ResumenAnual"]),
+        .trait(name: "Coleccionista", description: "Producto de Arturo: autores y sagas",
+               enabledTraits: ["Autores", "Sagas"]),
+        .trait(name: "Vitrina",       description: "Producto de Javier: portadas y cola de lectura",
+               enabledTraits: ["Portadas", "ColaLectura"]),
+        .trait(name: "Gestor",        description: "Producto de Iván: exportación y gastos",
+               enabledTraits: ["Exportacion", "Gastos"]),
+        .trait(name: "Completa",      description: "Producto completo: las diez originales",
+               enabledTraits: ["Sugerencia", "Logros", "Importacion", "ResumenAnual", "Autores",
+                               "Sagas", "Portadas", "ColaLectura", "Exportacion", "Gastos"]),
     ],
     dependencies: [
         .package(url: "https://github.com/uallps/SwiftOpenUI.git", branch: "uallps"),
