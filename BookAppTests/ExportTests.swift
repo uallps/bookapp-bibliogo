@@ -128,32 +128,38 @@ struct LibraryExporterTests {
     }
 }
 
-/// O9 Exportación: el plugin. Recoge los datos de la biblioteca (F1, F3, F4) y exporta
-/// en una carpeta temporal sin tocar la carpeta Documentos del usuario.
+/// O9 Exportación: el plugin. Recoge los libros y, de quien los guarde, sus páginas,
+/// valoraciones y categorías (aquí, dobles de esos contratos), y exporta en una carpeta
+/// temporal sin tocar la carpeta Documentos del usuario.
 @Suite("Plugin: ExportPlugin (O9)", .serialized)
 final class ExportPluginTests {
     static let suiteName = "BookAppTests.ExportPlugin"
     let defaults: UserDefaults
-    let config: AppConfig
+    /// Los datos de otras características, con dobles de sus contratos.
+    let registry = PluginRegistry()
+    let pages = FakePageProvider()
+    let ratings = FakeRatingProvider()
 
     init() {
         defaults = makeDefaults(Self.suiteName)
-        config = AppConfig(defaults: defaults)
+        registry.register(pages)
+        registry.register(ratings)
     }
 
     deinit {
         defaults.removePersistentDomain(forName: Self.suiteName)
     }
 
-    /// Crea el plugin con biblioteca y categorías sobre espías, y una carpeta temporal de salida.
+    /// Crea el plugin con la biblioteca sobre un espía, un doble de las categorías y una
+    /// carpeta temporal de salida.
     func makePlugin(books: [Book] = [], directory: URL? = nil)
-        async -> (ExportPlugin, BookListViewModel, CategoryPlugin) {
-        let library = await makeViewModel(storage: SpyStorageProvider(booksToLoad: books))
-        let categories = CategoryPlugin(config: config, storageProvider: SpyCategoryStorageProvider())
-        await categories.loadCategories()
+        async -> (ExportPlugin, BookListViewModel, FakeCategoryProvider) {
+        let library = await makeViewModel(storage: SpyStorageProvider(booksToLoad: books), registry: registry)
+        let categories = FakeCategoryProvider()
         let plugin = ExportPlugin(
             library: library,
-            categoryPlugin: categories,
+            categories: categories,
+            registry: registry,
             defaults: defaults,
             exportDirectory: directory
         )
@@ -194,16 +200,16 @@ final class ExportPluginTests {
         #expect(plugin.lastExportedURLs.isEmpty)
     }
 
-    @Test("Exportar escribe CSV y Markdown con el progreso (F1), categorías (F3) y valoración (F4)")
+    @Test("Exportar escribe CSV y Markdown con las páginas, las categorías y la valoración")
     func exportWritesBothFormatsWithLibraryData() async throws {
         let directory = try makeTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let dune = Book(title: "Dune", author: "Frank Herbert", status: .leyendo)
         let (plugin, library, categories) = await makePlugin(books: [dune], directory: directory)
-        library.updateProgress(ReadingProgress(bookID: dune.id, totalPages: 600, currentPage: 120))
-        library.updateReviews([BookReview(bookID: dune.id, userName: "Tú", rating: 5)], for: dune.id)
-        let scifi = try #require(categories.categories.first { $0.name == "Ciencia ficción" })
-        categories.setCategory(scifi.id, selected: true, for: dune.id)
+        _ = library
+        pages.setPages(current: 120, total: 600, for: dune.id)
+        ratings.averages[dune.id] = 5
+        categories.assignCategory(named: "Ciencia ficción", to: dune.id)
         plugin.includeCSV = true
         plugin.includeMarkdown = true
 
@@ -275,4 +281,41 @@ final class ExportPluginTests {
         #expect(registry.screens().isEmpty)
     }
 }
+
+/// Con F3, F1 y F4 de verdad en el producto: la exportación encuentra sus datos por sus
+/// contratos, sin nombrarlas.
+#if Progreso && Valoraciones && Categorias
+@Suite("Exportación con las características comunes de verdad", .serialized)
+final class ExportWithCommonFeaturesTests {
+    @Test("Exporta las páginas de F1, la media de F4 y las categorías de F3")
+    func exportsRealCommonData() async throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let defaults = makeDefaults("BookAppTests.ExportWithCommonFeatures")
+        defer { defaults.removePersistentDomain(forName: "BookAppTests.ExportWithCommonFeatures") }
+        let dune = Book(title: "Dune", author: "Frank Herbert", status: .leyendo)
+        let registry = PluginRegistry()
+        let progress = ProgressPlugin(storageProvider: SpyProgressStorageProvider(progressToLoad: []), defaults: defaults)
+        let ratings = RatingsPlugin(storageProvider: SpyReviewStorageProvider(reviewsToLoad: []), defaults: defaults)
+        let categories = CategoryPlugin(storageProvider: SpyCategoryStorageProvider(), defaults: defaults)
+        await progress.loadProgress()
+        await ratings.loadReviews()
+        await categories.loadCategories()
+        registry.register(progress)
+        registry.register(ratings)
+        registry.register(categories)
+        let library = await makeViewModel(storage: SpyStorageProvider(booksToLoad: [dune]), registry: registry)
+        let plugin = ExportPlugin(library: library, categories: categories, registry: registry,
+                                  defaults: defaults, exportDirectory: directory)
+        progress.setPages(current: 120, total: 600, for: dune.id)
+        ratings.addRating(5, comment: "", for: dune.id)
+        categories.assignCategory(named: "Ciencia ficción", to: dune.id)
+
+        plugin.export()
+
+        let csvText = try String(contentsOf: try #require(plugin.lastExportedURLs.first), encoding: .utf8)
+        #expect(csvText.contains("Dune,Frank Herbert,Leyendo,120,600,5.0,Ciencia ficción"))
+    }
+}
+#endif
 #endif

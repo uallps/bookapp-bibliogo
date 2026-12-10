@@ -1,3 +1,4 @@
+#if Estadisticas
 import SwiftUI
 
 /// F5 Estadísticas: pantalla completa con el resumen y métricas de la biblioteca, estilo sereno de BiblioGo.
@@ -349,3 +350,4 @@ struct StatisticsView: View {
         }
     }
 }
+#endif

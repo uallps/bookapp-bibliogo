@@ -1,9 +1,8 @@
+#if Valoraciones
 import Foundation
 
 /// F4 Valoraciones y reseñas: puntuación de 1 a 5 estrellas y reseña personal.
 /// Va aparte de Book y se enlaza por `bookID`, así el Core no depende de F4.
-/// El tipo se compila siempre; lo que depende del trait Valoraciones es dónde se guarda
-/// y dónde se muestra, siguiendo el mismo patrón que ReadingProgress y BookNote.
 struct BookReview: Identifiable, Codable, Equatable {
     var id: UUID
     var bookID: UUID
@@ -36,4 +35,4 @@ struct BookReview: Identifiable, Codable, Equatable {
         self.isUserReview = isUserReview
     }
 }
-
+#endif

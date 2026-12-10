@@ -54,22 +54,6 @@ struct SettingsView: View {
                             isOn: $config.showAuthors
                         )
 
-                        Divider().padding(.leading, 48)
-                        FeatureToggle(
-                            title: "Mostrar progreso de lectura",
-                            subtitle: "Mostrar barra de avance y páginas leídas",
-                            systemImage: "book.pages",
-                            isOn: $config.showProgress
-                        )
-
-                        Divider().padding(.leading, 48)
-                        FeatureToggle(
-                            title: "Mostrar valoraciones",
-                            subtitle: "Ver estrellas y nota media en cada libro",
-                            systemImage: "star.fill",
-                            isOn: $config.showRatings
-                        )
-
                         // Los ajustes de los plugins, también de los apagados.
                         ForEach(PluginRegistry.shared.settingsViews()) { pluginView in
                             Divider().padding(.leading, 48)
@@ -125,8 +109,6 @@ struct SettingsView: View {
         return Form {
             Section(header: Text("Características")) {
                 Toggle("Mostrar autores", isOn: $config.showAuthors)
-                Toggle("Mostrar progreso de lectura", isOn: $config.showProgress)
-                Toggle("Mostrar valoraciones", isOn: $config.showRatings)
                 // Los ajustes de los plugins, también de los apagados.
                 ForEach(PluginRegistry.shared.settingsViews()) { pluginView in
                     pluginView.view

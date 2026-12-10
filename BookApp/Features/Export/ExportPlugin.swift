@@ -5,7 +5,8 @@ import Observation
 /// Plugin de O9 Exportación (OR: CSV y/o Markdown).
 @Observable
 final class ExportPlugin: ViewPlugin {
-    /// «Exportación requiere F3 Categorías»: cada libro se exporta con sus categorías.
+    /// «Exportación requiere Categorías» (la restricción del modelo): cada libro se exporta
+    /// con sus categorías.
     /// El registro crea antes el plugin de categorías y no carga un producto que no lo lleve.
     static var requires: [FeaturePlugin.Type] { [CategoryPlugin.self] }
 
@@ -28,16 +29,20 @@ final class ExportPlugin: ViewPlugin {
     private(set) var isError = false
 
     @ObservationIgnored private let library: BookListViewModel
-    @ObservationIgnored private let categoryPlugin: CategoryPlugin
+    /// Las categorías (requeridas): exporta las de cada libro.
+    @ObservationIgnored private let categories: any CategoryProvider
+    /// Donde busca, al exportar, quién guarda las páginas y las valoraciones (si el producto lo lleva).
+    @ObservationIgnored private let registry: PluginRegistry
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let exportDirectory: URL?
 
     private static let showExportKey = "showExport"
 
-    init(library: BookListViewModel, categoryPlugin: CategoryPlugin,
+    init(library: BookListViewModel, categories: any CategoryProvider, registry: PluginRegistry = .shared,
          defaults: UserDefaults = .standard, exportDirectory: URL? = nil) {
         self.library = library
-        self.categoryPlugin = categoryPlugin
+        self.categories = categories
+        self.registry = registry
         self.defaults = defaults
         self.exportDirectory = exportDirectory
         showExport = defaults.object(forKey: Self.showExportKey) as? Bool ?? true
@@ -49,7 +54,7 @@ final class ExportPlugin: ViewPlugin {
         guard let categoryPlugin = context.plugin(CategoryPlugin.self) else {
             fatalError("La exportación requiere el plugin de categorías")
         }
-        self.init(library: context.library, categoryPlugin: categoryPlugin)
+        self.init(library: context.library, categories: categoryPlugin, registry: context.registry)
     }
 
     var bookCount: Int { library.books.count }
@@ -66,14 +71,17 @@ final class ExportPlugin: ViewPlugin {
             statusMessage = "Selecciona al menos un formato (CSV o Markdown)."
             return
         }
+        // Quién guarda las páginas y las valoraciones, si el producto lo lleva: la
+        // exportación no sabe qué característica es (`PageProvider`, `RatingProvider`).
+        let pages = registry.provider(PageProvider.self)
+        let ratings = registry.provider(RatingProvider.self)
         let items = library.books.map { book in
-            let p = library.progress(for: book.id)
-            let avg = library.averageRating(for: book.id)
-            let cats = categoryPlugin.categories(for: book.id).map(\.name)
+            let bookPages = pages?.pages(for: book.id)
             return ExportBookItem(
                 title: book.title, author: book.author, status: book.status,
-                currentPage: p?.currentPage, totalPages: p?.totalPages,
-                averageRating: avg, categories: cats
+                currentPage: bookPages?.current, totalPages: bookPages?.total,
+                averageRating: ratings?.averageRating(for: book.id),
+                categories: categories.categoryNames(for: book.id)
             )
         }
         do {
@@ -121,6 +129,19 @@ final class ExportPlugin: ViewPlugin {
 
     func screenView() -> some View {
         ExportView(plugin: self)
+    }
+}
+
+// MARK: - MilestoneProvider: las metas que propone esta característica
+
+extension ExportPlugin: MilestoneProvider {
+    var milestones: [Milestone] {
+        guard isEnabled else { return [] }
+        return [
+            Milestone(id: "o9_first_export", title: "Copia de seguridad",
+                      description: "Exporta tu biblioteca a CSV o Markdown.",
+                      systemImage: "square.and.arrow.up.fill", target: 1, current: lastExportedURLs.isEmpty ? 0 : 1),
+        ]
     }
 }
 #endif

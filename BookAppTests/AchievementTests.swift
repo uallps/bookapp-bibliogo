@@ -39,18 +39,8 @@ final class AchievementCatalogTests {
         defaults.removePersistentDomain(forName: Self.suiteName)
     }
 
-    func makeLibrary(
-        books: [Book] = [],
-        progress: [ReadingProgress] = [],
-        notes: [BookNote] = [],
-        reviews: [BookReview] = [],
-        registry: PluginRegistry = PluginRegistry()
-    ) async -> BookListViewModel {
-        let storage = SpyStorageProvider(booksToLoad: books)
-        storage.progressToLoad = progress
-        storage.notesToLoad = notes
-        storage.reviewsToLoad = reviews
-        return await makeViewModel(storage: storage, registry: registry)
+    func makeLibrary(books: [Book] = [], registry: PluginRegistry = PluginRegistry()) async -> BookListViewModel {
+        await makeViewModel(storage: SpyStorageProvider(booksToLoad: books), registry: registry)
     }
 
     @Test("AchievementStatus calcula progreso, tope y desbloqueo previo")
@@ -87,7 +77,7 @@ final class AchievementCatalogTests {
         let registry = PluginRegistry()
         let library = await makeLibrary(books: books, registry: registry)
 
-        let results = AchievementCatalog.evaluate(library: library, config: config, registry: registry)
+        let results = AchievementCatalog.evaluate(library: library, registry: registry)
         let byID = Dictionary(uniqueKeysWithValues: results.map { ($0.id, $0) })
 
         let fiveFinished = try #require(byID["core_five_finished"])
@@ -99,78 +89,56 @@ final class AchievementCatalogTests {
         #expect(!fiveFinished.isUnlocked)
         #expect(tenBooks.current == 4)
         #expect(!tenBooks.isUnlocked)
-        // F5 Equilibrio lector: hay pendientes, leyendo y terminados.
-        #expect(try #require(byID["f5_balanced_reader"]).isUnlocked)
     }
 
-    @Test("Evalúa los logros de F1 Progreso, F2 Notas, F3 Categorías y F4 Valoraciones")
-    func commonFeaturesAchievements() async throws {
-        let bookA = Book(title: "Dune", status: .terminado)
-        let bookB = Book(title: "Klara y el Sol", status: .leyendo)
-        let bookC = Book(title: "El infinito en un junco", status: .pendiente)
-
+    @Test("Reúne las metas de las características del producto, agrupadas por su nombre")
+    func gathersMilestonesFromProviders() async throws {
         let registry = PluginRegistry()
-        let categories = CategoryPlugin(config: config, storageProvider: SpyCategoryStorageProvider())
-        await categories.loadCategories()
-        let novelaID = try #require(categories.categories.first?.id)
-        categories.setCategory(novelaID, selected: true, for: bookA.id)
-        categories.setCategory(novelaID, selected: true, for: bookB.id)
-        categories.setCategory(novelaID, selected: true, for: bookC.id)
-        registry.register(categories)
-
-        let library = await makeLibrary(
-            books: [bookA, bookB, bookC],
-            progress: [
-                ReadingProgress(bookID: bookA.id, totalPages: 600, currentPage: 500),
-                ReadingProgress(bookID: bookB.id, totalPages: 300, currentPage: 50),
-            ],
-            notes: [
-                BookNote(bookID: bookA.id, kind: .quote, text: "Cita 1"),
-                BookNote(bookID: bookA.id, kind: .quote, text: "Cita 2"),
-                BookNote(bookID: bookB.id, kind: .quote, text: "Cita 3"),
-            ],
-            reviews: [
-                // Una valoración ajena no debe contar para F4
-                BookReview(bookID: bookA.id, userName: "Otro", rating: 5, isUserReview: false),
-                BookReview(bookID: bookA.id, userName: "Tú", rating: 5, isUserReview: true),
-            ],
-            registry: registry
-        )
-
-        let results = AchievementCatalog.evaluate(library: library, config: config, registry: registry)
-        let byID = Dictionary(uniqueKeysWithValues: results.map { ($0.id, $0) })
-
-        #expect(try #require(byID["f1_first_progress"]).isUnlocked)
-        #expect(try #require(byID["f1_500_pages"]).isUnlocked)
-        #expect(try #require(byID["f2_first_note"]).isUnlocked)
-        #expect(try #require(byID["f2_three_quotes"]).isUnlocked)
-        #expect(try #require(byID["f3_categorized_books"]).isUnlocked)
-        #expect(try #require(byID["f3_three_categories"]).isUnlocked)
-        #expect(try #require(byID["f4_first_review"]).current == 1)
-        #expect(try #require(byID["f4_five_star"]).isUnlocked)
-        // Con más de 5 logros desbloqueados, el meta-logro también se desbloquea.
-        #expect(try #require(byID["o2_collector"]).isUnlocked)
-    }
-
-    @Test("Oculta los logros de F1, F3 y F4 cuando sus ajustes están desactivados")
-    func respectsFeatureTogglesInConfig() async {
-        config.showProgress = false
-        config.showCategories = false
-        config.showRatings = false
-        let registry = PluginRegistry()
-        let categories = CategoryPlugin(config: config, storageProvider: SpyCategoryStorageProvider())
-        await categories.loadCategories()
-        registry.register(categories)
+        registry.register(FakeMilestoneProvider(name: "Característica A", milestones: [
+            Milestone(id: "a_1", title: "Uno", description: "", systemImage: "star", target: 1, current: 1),
+            Milestone(id: "a_2", title: "Dos", description: "", systemImage: "star", target: 3, current: 1),
+        ]))
+        registry.register(FakeMilestoneProvider(name: "Característica B", milestones: [
+            Milestone(id: "b_1", title: "Tres", description: "", systemImage: "star", target: 2, current: 5),
+        ]))
         let library = await makeLibrary(registry: registry)
 
-        let features = Set(AchievementCatalog.evaluate(library: library, config: config, registry: registry)
+        let results = AchievementCatalog.evaluate(library: library, registry: registry)
+        let byID = Dictionary(uniqueKeysWithValues: results.map { ($0.id, $0) })
+
+        // Primero los del Core, después los de cada característica en orden y al final el meta-logro.
+        #expect(results.map(\.id).suffix(4) == ["a_1", "a_2", "b_1", "o2_collector"])
+        #expect(try #require(byID["a_1"]).isUnlocked)
+        #expect(try !#require(byID["a_2"]).isUnlocked)
+        #expect(try #require(byID["b_1"]).isUnlocked)
+        #expect(byID["a_2"]?.definition.feature == AchievementFeature(rawValue: "Característica A"))
+        #expect(byID["b_1"]?.definition.feature == AchievementFeature(rawValue: "Característica B"))
+    }
+
+    @Test("Una característica apagada (sin metas) no aporta logros")
+    func disabledFeatureAddsNothing() async {
+        let registry = PluginRegistry()
+        registry.register(FakeMilestoneProvider(name: "Apagada", milestones: []))
+        let library = await makeLibrary(registry: registry)
+
+        let features = Set(AchievementCatalog.evaluate(library: library, registry: registry)
             .map(\.definition.feature))
 
-        #expect(!features.contains(.progress))
-        #expect(!features.contains(.categories))
-        #expect(!features.contains(.ratings))
-        #expect(features.contains(.core))
-        #expect(features.contains(.achievements))
+        #expect(features == [.core, .achievements])
+    }
+
+    @Test("El meta-logro se consigue con 5 logros desbloqueados")
+    func collectorNeedsFiveUnlocked() async throws {
+        let registry = PluginRegistry()
+        registry.register(FakeMilestoneProvider(name: "Muchas metas", milestones: (1...5).map {
+            Milestone(id: "m_\($0)", title: "Meta", description: "", systemImage: "star", target: 1, current: 1)
+        }))
+        let library = await makeLibrary(registry: registry)
+
+        let results = AchievementCatalog.evaluate(library: library, registry: registry)
+
+        #expect(try #require(results.last).id == "o2_collector")
+        #expect(try #require(results.last).isUnlocked)
     }
 
     @Test("Los logros en unlockedIDs siguen desbloqueados aunque la biblioteca esté vacía")
@@ -178,16 +146,19 @@ final class AchievementCatalogTests {
         let registry = PluginRegistry()
         let library = await makeLibrary(registry: registry)
 
+        registry.register(FakeMilestoneProvider(name: "Otra", milestones: [
+            Milestone(id: "x_1", title: "Meta", description: "", systemImage: "star", target: 3, current: 0),
+        ]))
+
         let results = AchievementCatalog.evaluate(
             library: library,
-            config: config,
-            unlockedIDs: ["core_first_finished", "f2_three_quotes"],
+            unlockedIDs: ["core_first_finished", "x_1"],
             registry: registry
         )
         let byID = Dictionary(uniqueKeysWithValues: results.map { ($0.id, $0) })
 
         #expect(try #require(byID["core_first_finished"]).isUnlocked)
-        #expect(try #require(byID["f2_three_quotes"]).isUnlocked)
+        #expect(try #require(byID["x_1"]).isUnlocked)
         #expect(try !#require(byID["core_first_book"]).isUnlocked)
     }
 }
@@ -307,8 +278,7 @@ final class AchievementPluginTests {
         #expect(plugin.filteredAchievements.allSatisfy { $0.definition.feature == .core })
 
         // Si el filtro apunta a una característica no disponible, enseña todos.
-        config.showProgress = false
-        plugin.selectedFeatureFilter = .progress
+        plugin.selectedFeatureFilter = AchievementFeature(rawValue: "No está en el producto")
         #expect(plugin.filteredAchievements.count == plugin.achievements.count)
     }
 
@@ -324,6 +294,22 @@ final class AchievementPluginTests {
         #expect(!plugin.isEnabled)
         #expect(defaults.object(forKey: "showAchievements") as? Bool == false)
         #expect(registry.screens().isEmpty)
+    }
+}
+/// Doble de una característica que propone metas (`MilestoneProvider`): así las pruebas de
+/// los logros no dependen de qué características lleve el producto.
+final class FakeMilestoneProvider: MilestoneProvider {
+    let name: String
+    let milestones: [Milestone]
+
+    init(name: String, milestones: [Milestone]) {
+        self.name = name
+        self.milestones = milestones
+    }
+
+    init(context: PluginContext) {
+        name = "Metas (doble de prueba)"
+        milestones = []
     }
 }
 #endif

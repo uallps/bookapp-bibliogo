@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import BookApp
 
-/// O1 Sugerencia: las estrategias de selección. Lógica pura: libros, progreso y criterios.
+/// O1 Sugerencia: las estrategias de selección. Lógica pura: libros, páginas y criterios.
 @Suite("Sugerencia: SuggestionStrategy")
 struct SuggestionStrategyTests {
     let shortBook = Book(title: "El principito", author: "Antoine de Saint-Exupéry", status: .pendiente)
@@ -14,13 +14,14 @@ struct SuggestionStrategyTests {
 
     var allBooks: [Book] { [shortBook, mediumBook, longBook, readingBook, finishedBook] }
 
-    var allProgress: [ReadingProgress] {
-        [
-            ReadingProgress(bookID: shortBook.id, totalPages: 120, currentPage: 0),
-            ReadingProgress(bookID: mediumBook.id, totalPages: 300, currentPage: 0),
-            ReadingProgress(bookID: longBook.id, totalPages: 600, currentPage: 0),
-            ReadingProgress(bookID: readingBook.id, totalPages: 250, currentPage: 100),
-        ]
+    /// El total de páginas de cada libro (lo que daría quien guarda las páginas).
+    var allPages: [UUID: Int] {
+        [shortBook.id: 120, mediumBook.id: 300, longBook.id: 600, readingBook.id: 250]
+    }
+
+    /// Las páginas de un diccionario, como las pide la estrategia.
+    func pages(_ totals: [UUID: Int]) -> (UUID) -> Int? {
+        { totals[$0] }
     }
 
     // MARK: - Estrategia aleatoria (O1a)
@@ -29,8 +30,8 @@ struct SuggestionStrategyTests {
     func randomWithoutPendingReturnsNil() {
         let strategy = RandomSuggestionStrategy()
 
-        #expect(strategy.suggest(from: [], progress: [], criteria: SuggestionCriteria(), excluding: nil) == nil)
-        #expect(strategy.suggest(from: [readingBook, finishedBook], progress: [], criteria: SuggestionCriteria(), excluding: nil) == nil)
+        #expect(strategy.suggest(from: [], totalPages: { _ in nil }, criteria: SuggestionCriteria(), excluding: nil) == nil)
+        #expect(strategy.suggest(from: [readingBook, finishedBook], totalPages: { _ in nil }, criteria: SuggestionCriteria(), excluding: nil) == nil)
     }
 
     @Test("Aleatoria: elige solo libros pendientes y calcula páginas y tiempo estimado")
@@ -38,7 +39,7 @@ struct SuggestionStrategyTests {
         let strategy = RandomSuggestionStrategy()
 
         let suggestion = try #require(
-            strategy.suggest(from: [shortBook, readingBook, finishedBook], progress: allProgress,
+            strategy.suggest(from: [shortBook, readingBook, finishedBook], totalPages: pages(allPages),
                              criteria: SuggestionCriteria(), excluding: nil)
         )
 
@@ -54,7 +55,7 @@ struct SuggestionStrategyTests {
         let twoPending = [shortBook, mediumBook]
 
         let suggestion = try #require(
-            strategy.suggest(from: twoPending, progress: [], criteria: SuggestionCriteria(), excluding: shortBook.id)
+            strategy.suggest(from: twoPending, totalPages: { _ in nil }, criteria: SuggestionCriteria(), excluding: shortBook.id)
         )
 
         #expect(suggestion.book.id == mediumBook.id)
@@ -68,7 +69,7 @@ struct SuggestionStrategyTests {
         let strategy = RandomSuggestionStrategy()
 
         let suggestion = try #require(
-            strategy.suggest(from: [shortBook], progress: [], criteria: SuggestionCriteria(), excluding: shortBook.id)
+            strategy.suggest(from: [shortBook], totalPages: { _ in nil }, criteria: SuggestionCriteria(), excluding: shortBook.id)
         )
 
         #expect(suggestion.book.id == shortBook.id)
@@ -86,22 +87,22 @@ struct SuggestionStrategyTests {
     func timeAndLengthWithoutPendingReturnsNil() {
         let strategy = TimeAndLengthSuggestionStrategy()
 
-        #expect(strategy.suggest(from: [readingBook, finishedBook], progress: allProgress,
+        #expect(strategy.suggest(from: [readingBook, finishedBook], totalPages: pages(allPages),
                                  criteria: SuggestionCriteria(), excluding: nil) == nil)
     }
 
-    @Test("Tiempo y extensión: sin páginas registradas en Progreso propone un pendiente de respaldo")
-    func timeAndLengthFallsBackWithoutProgress() throws {
+    @Test("Tiempo y extensión: sin páginas registradas propone un pendiente de respaldo")
+    func timeAndLengthFallsBackWithoutPages() throws {
         let strategy = TimeAndLengthSuggestionStrategy()
 
         let suggestion = try #require(
-            strategy.suggest(from: [shortBook, mediumBook], progress: [], criteria: SuggestionCriteria(), excluding: shortBook.id)
+            strategy.suggest(from: [shortBook, mediumBook], totalPages: { _ in nil }, criteria: SuggestionCriteria(), excluding: shortBook.id)
         )
 
         #expect(suggestion.book.id == mediumBook.id)
         #expect(suggestion.totalPages == nil)
         #expect(suggestion.estimatedReadingTime == nil)
-        #expect(suggestion.reason.contains("Progreso"))
+        #expect(suggestion.reason.contains("no hay páginas"))
     }
 
     @Test("Tiempo y extensión: elige el libro que encaja con los criterios y más se acerca al objetivo")
@@ -110,7 +111,7 @@ struct SuggestionStrategyTests {
 
         // Tiempo corto (≤ 150 págs., objetivo 120): encaja el corto (120 págs.)
         let shortResult = try #require(
-            strategy.suggest(from: allBooks, progress: allProgress,
+            strategy.suggest(from: allBooks, totalPages: pages(allPages),
                              criteria: SuggestionCriteria(availableTime: .short, preferredLength: .any), excluding: nil)
         )
         #expect(shortResult.book.id == shortBook.id)
@@ -119,7 +120,7 @@ struct SuggestionStrategyTests {
 
         // Sin prisa y largo (> 400 págs., objetivo 500): encaja Dune (600 págs.)
         let longResult = try #require(
-            strategy.suggest(from: allBooks, progress: allProgress,
+            strategy.suggest(from: allBooks, totalPages: pages(allPages),
                              criteria: SuggestionCriteria(availableTime: .long, preferredLength: .long), excluding: nil)
         )
         #expect(longResult.book.id == longBook.id)
@@ -135,7 +136,7 @@ struct SuggestionStrategyTests {
         let criteria = SuggestionCriteria(availableTime: .short, preferredLength: .short)
 
         let suggestion = try #require(
-            strategy.suggest(from: books, progress: allProgress, criteria: criteria, excluding: nil)
+            strategy.suggest(from: books, totalPages: pages(allPages), criteria: criteria, excluding: nil)
         )
 
         #expect(suggestion.book.id == mediumBook.id)
@@ -148,10 +149,10 @@ struct SuggestionStrategyTests {
         let criteria = SuggestionCriteria(availableTime: .medium, preferredLength: .any)
 
         let first = try #require(
-            strategy.suggest(from: [shortBook, mediumBook], progress: allProgress, criteria: criteria, excluding: nil)
+            strategy.suggest(from: [shortBook, mediumBook], totalPages: pages(allPages), criteria: criteria, excluding: nil)
         )
         let second = try #require(
-            strategy.suggest(from: [shortBook, mediumBook], progress: allProgress, criteria: criteria, excluding: first.book.id)
+            strategy.suggest(from: [shortBook, mediumBook], totalPages: pages(allPages), criteria: criteria, excluding: first.book.id)
         )
 
         #expect(first.book.id == mediumBook.id)      // 300 más cerca de 260 que 120
@@ -188,13 +189,13 @@ final class SuggestionPluginTests {
     /// La biblioteca (con un espía) y el plugin registrado en un registro propio.
     func makePlugin(
         books: [Book] = [],
-        progress: [ReadingProgress] = [],
+        pages: [UUID: Int] = [:],
         strategy: SuggestionStrategy = TimeAndLengthSuggestionStrategy()
     ) async -> (SuggestionPlugin, BookListViewModel, PluginRegistry) {
         let registry = PluginRegistry()
-        let storage = SpyStorageProvider(booksToLoad: books)
-        storage.progressToLoad = progress
-        let library = await makeViewModel(storage: storage, registry: registry)
+        // Las páginas las da un doble de quien las guarda: la sugerencia no sabe de quién son.
+        registry.register(FakePageProvider(totals: pages))
+        let library = await makeViewModel(storage: SpyStorageProvider(booksToLoad: books), registry: registry)
         let plugin = SuggestionPlugin(library: library, strategy: strategy, defaults: defaults, registry: registry)
         registry.register(plugin)
         return (plugin, library, registry)
@@ -234,11 +235,8 @@ final class SuggestionPluginTests {
     func startReadingAdvancesStatusAndSuggestsNext() async throws {
         let bookA = Book(title: "Klara y el Sol", status: .pendiente)
         let bookB = Book(title: "Dune", status: .pendiente)
-        let progress = [
-            ReadingProgress(bookID: bookA.id, totalPages: 250, currentPage: 0),
-            ReadingProgress(bookID: bookB.id, totalPages: 600, currentPage: 0),
-        ]
-        let (plugin, library, _) = await makePlugin(books: [bookA, bookB], progress: progress)
+        let pages = [bookA.id: 250, bookB.id: 600]
+        let (plugin, library, _) = await makePlugin(books: [bookA, bookB], pages: pages)
         plugin.ensureSuggestion()
         let first = try #require(plugin.currentSuggestion)
         #expect(first.book.id == bookA.id)
@@ -253,11 +251,8 @@ final class SuggestionPluginTests {
     func statusChangeClearsSuggestion() async throws {
         let suggested = Book(title: "Klara y el Sol", status: .pendiente)
         let other = Book(title: "Dune", status: .pendiente)
-        let progress = [
-            ReadingProgress(bookID: suggested.id, totalPages: 260, currentPage: 0),
-            ReadingProgress(bookID: other.id, totalPages: 600, currentPage: 0),
-        ]
-        let (plugin, library, _) = await makePlugin(books: [suggested, other], progress: progress)
+        let pages = [suggested.id: 260, other.id: 600]
+        let (plugin, library, _) = await makePlugin(books: [suggested, other], pages: pages)
         plugin.ensureSuggestion()
         #expect(plugin.currentSuggestion?.book.id == suggested.id)
 
@@ -275,11 +270,8 @@ final class SuggestionPluginTests {
     func deletingSuggestedBookClearsSuggestion() async {
         let suggested = Book(title: "Klara y el Sol", status: .pendiente)
         let other = Book(title: "Dune", status: .pendiente)
-        let progress = [
-            ReadingProgress(bookID: suggested.id, totalPages: 260, currentPage: 0),
-            ReadingProgress(bookID: other.id, totalPages: 600, currentPage: 0),
-        ]
-        let (plugin, library, _) = await makePlugin(books: [suggested, other], progress: progress)
+        let pages = [suggested.id: 260, other.id: 600]
+        let (plugin, library, _) = await makePlugin(books: [suggested, other], pages: pages)
         plugin.ensureSuggestion()
         #expect(plugin.currentSuggestion?.book.id == suggested.id)
 
@@ -293,16 +285,29 @@ final class SuggestionPluginTests {
         #expect(plugin.displayedSuggestion == nil)
     }
 
-#if ColaLectura
-    @Test("Con O8 Cola de lectura activa, ensureSuggestion propone el primer libro de la cola")
-    func prefersReadingQueueWhenAvailable() async {
+    @Test("Si el producto tiene una cola de lectura (NextBookProvider), propone su primer libro")
+    func prefersNextBookProviderWhenAvailable() async {
         let firstInQueue = Book(title: "Dune", status: .pendiente)
         let closerMatch = Book(title: "Klara y el Sol", status: .pendiente)
-        let progress = [
-            ReadingProgress(bookID: firstInQueue.id, totalPages: 600, currentPage: 0),
-            ReadingProgress(bookID: closerMatch.id, totalPages: 260, currentPage: 0),
-        ]
-        let (plugin, library, registry) = await makePlugin(books: [firstInQueue, closerMatch], progress: progress)
+        let pages = [firstInQueue.id: 600, closerMatch.id: 260]
+        let (plugin, _, registry) = await makePlugin(books: [firstInQueue, closerMatch], pages: pages)
+        // Un doble de la cola: la sugerencia solo ve «el siguiente libro», no la cola.
+        registry.register(FakeNextBookProvider(nextBookID: firstInQueue.id))
+
+        plugin.ensureSuggestion()
+
+        #expect(plugin.currentSuggestion?.book.id == firstInQueue.id)
+        #expect(plugin.currentSuggestion?.totalPages == 600)
+        #expect(plugin.currentSuggestion?.reason == "Es el primer libro de tu cola de lectura.")
+    }
+
+#if ColaLectura
+    @Test("Con O8 Cola de lectura en el producto, la cola de verdad cumple NextBookProvider")
+    func realReadingQueueIsANextBookProvider() async {
+        let firstInQueue = Book(title: "Dune", status: .pendiente)
+        let closerMatch = Book(title: "Klara y el Sol", status: .pendiente)
+        let pages = [firstInQueue.id: 600, closerMatch.id: 260]
+        let (plugin, library, registry) = await makePlugin(books: [firstInQueue, closerMatch], pages: pages)
         let queuePlugin = ReadingQueuePlugin(
             library: library,
             storageProvider: InlineSpyReadingQueueStorageProvider(dataToLoad: ReadingQueueData(orderedBookIDs: [firstInQueue.id]))
@@ -313,7 +318,6 @@ final class SuggestionPluginTests {
         plugin.ensureSuggestion()
 
         #expect(plugin.currentSuggestion?.book.id == firstInQueue.id)
-        #expect(plugin.currentSuggestion?.reason == "Es el primer libro de tu cola de lectura.")
     }
 #endif
 
