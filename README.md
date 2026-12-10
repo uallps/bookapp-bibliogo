@@ -55,7 +55,7 @@ Una característica suelta también se puede probar con su trait (`swift run --t
 
 Algunas originales se aprovechan de otras cuando están en el mismo producto: la sugerencia propone el primer libro de la cola de lectura, el resumen anual incluye el gasto del año y las sagas terminadas, y la importación lee lo que genera la exportación.
 
-El diagrama de características de la sesión 3, con la primera versión de las originales, está en [`docs/`](docs/SESION-03.md).
+El modelo de características final, con las restricciones y los productos, está en [`docs/MODELO.md`](docs/MODELO.md). El de la sesión 3, con la primera versión de las originales, sigue en [`docs/SESION-03.md`](docs/SESION-03.md).
 
 ## Dos interfaces
 
@@ -92,8 +92,18 @@ Las pruebas de una característica van dentro de su `#if` (`#if Importacion`), c
 | `AppConfigTests.swift` | Ajustes que se conservan al volver a abrir la app |
 | `PluginRegistryTests.swift` | Registro: orden de creación, `requires`, círculos y el manifiesto del producto |
 | `CategoryPluginTests.swift` | F3 Categorías: datos, filtro y borrado de libros |
-| `ImportTests.swift` | O3 Importación: lector de CSV, importador y plugin |
-| `AnnualSummaryTests.swift` | O4 Resumen anual: cifras del año y plugin |
+| `SuggestionTests.swift` | O1 Sugerencia: las dos estrategias y el plugin (con O8, el primer libro de la cola) |
+| `AchievementTests.swift` | O2 Logros: el catálogo según las características del producto y el plugin |
+| `ImportTests.swift` | O3 Importación: lector de CSV, importador y plugin (con O9, importar lo exportado; con O2, su logro) |
+| `AnnualSummaryTests.swift` | O4 Resumen anual: cifras del año y plugin (con O10 y O6, sus cifras extra) |
+| `AuthorTests.swift` | O5 Autores: fichas, autores de la biblioteca y plugin |
+| `SagaTests.swift` | O6 Sagas: orden de los libros, progreso y plugin |
+| `BookCoversTests.swift` | O7 Portadas: portadas guardadas y plugin (sin búsquedas por red) |
+| `ReadingQueueTests.swift` | O8 Cola de lectura: orden de la cola y plugin |
+| `ExportTests.swift` | O9 Exportación: CSV y Markdown, y plugin (en una carpeta temporal) |
+| `ExpenseTests.swift` | O10 Gastos: precios, totales por año y plugin |
+
+En total, unas 210 pruebas (`@Test`, contando una vez las que se repiten con varios datos); cada producto ejecuta las del núcleo y las de sus originales.
 
 Para que el código se pueda probar sin tocar los datos de verdad:
 

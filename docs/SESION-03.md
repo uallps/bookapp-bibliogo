@@ -4,9 +4,9 @@
 
 ## 1. Diagrama de características
 
-![Diagrama de características de BookApp](FEATURE_MODEL.png)
+![Diagrama de características de BookApp](FEATURE_MODEL-sesion3.png)
 
-Fuente PlantUML: [FEATURE_MODEL.puml](FEATURE_MODEL.puml)
+Fuente PlantUML: [FEATURE_MODEL-sesion3.puml](FEATURE_MODEL-sesion3.puml)
 
 | Tipo | Característica | Contenido |
 |---|---|---|
