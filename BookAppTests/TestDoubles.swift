@@ -7,20 +7,14 @@ import Foundation
 /// Un fallo inventado, para probar qué hace el código cuando algo va mal.
 struct SimulatedError: Error {}
 
-/// Espía de almacenamiento del núcleo: devuelve los datos que le digamos, apunta cada
+/// Espía de almacenamiento del Core: devuelve los libros que le digamos, apunta cada
 /// guardado y, si se le pide, falla al cargar.
 final class SpyStorageProvider: StorageProvider {
     var booksToLoad: [Book]
-    var progressToLoad: [ReadingProgress] = []
-    var notesToLoad: [BookNote] = []
-    var reviewsToLoad: [BookReview] = []
     var failsOnLoad = false
 
     /// Cada lista que le han mandado guardar, en orden.
     private(set) var savedBooks: [[Book]] = []
-    private(set) var savedProgress: [[ReadingProgress]] = []
-    private(set) var savedNotes: [[BookNote]] = []
-    private(set) var savedReviews: [[BookReview]] = []
 
     init(booksToLoad: [Book] = []) {
         self.booksToLoad = booksToLoad
@@ -34,35 +28,9 @@ final class SpyStorageProvider: StorageProvider {
     func saveBooks(books: [Book]) async throws {
         savedBooks.append(books)
     }
-
-    func loadProgress() async throws -> [ReadingProgress] {
-        if failsOnLoad { throw SimulatedError() }
-        return progressToLoad
-    }
-
-    func saveProgress(progress: [ReadingProgress]) async throws {
-        savedProgress.append(progress)
-    }
-
-    func loadNotes() async throws -> [BookNote] {
-        if failsOnLoad { throw SimulatedError() }
-        return notesToLoad
-    }
-
-    func saveNotes(notes: [BookNote]) async throws {
-        savedNotes.append(notes)
-    }
-
-    func loadReviews() async throws -> [BookReview] {
-        if failsOnLoad { throw SimulatedError() }
-        return reviewsToLoad
-    }
-
-    func saveReviews(reviews: [BookReview]) async throws {
-        savedReviews.append(reviews)
-    }
 }
 
+#if Categorias
 /// Lo mismo para las categorías (F3).
 final class SpyCategoryStorageProvider: CategoryStorageProvider {
     var dataToLoad: CategoryData?
@@ -82,6 +50,7 @@ final class SpyCategoryStorageProvider: CategoryStorageProvider {
         savedData.append(data)
     }
 }
+#endif
 
 /// Espía de plugin de datos: apunta los avisos del registro, en orden.
 final class SpyDataPlugin: DataPlugin {
@@ -141,4 +110,93 @@ func makeDefaults(_ suiteName: String) -> UserDefaults {
     let defaults = UserDefaults(suiteName: suiteName)!
     defaults.removePersistentDomain(forName: suiteName)
     return defaults
+}
+
+// MARK: - Dobles de los contratos entre características
+//
+// Las pruebas de una característica que usa datos de otra (páginas, valoraciones,
+// categorías, el siguiente libro) registran uno de estos dobles en lugar de la otra
+// característica: así sus pruebas compilan y pasan en cualquier producto, lleve o no
+// la característica de verdad, igual que la app.
+
+/// Doble de quien guarda las páginas de los libros (`PageProvider`).
+final class FakePageProvider: FeaturePlugin, PageProvider {
+    let name = "Páginas (doble de prueba)"
+    var pagesByBook: [UUID: (current: Int, total: Int)] = [:]
+
+    /// - Parameter totals: el total de páginas de cada libro (página actual 0).
+    init(totals: [UUID: Int] = [:]) {
+        pagesByBook = totals.mapValues { (current: 0, total: $0) }
+    }
+
+    init(context: PluginContext) {}
+
+    func pages(for bookID: UUID) -> (current: Int, total: Int)? {
+        pagesByBook[bookID]
+    }
+
+    func setPages(current: Int, total: Int, for bookID: UUID) {
+        pagesByBook[bookID] = (current, total)
+    }
+}
+
+/// Doble de quien guarda las valoraciones (`RatingProvider`).
+final class FakeRatingProvider: FeaturePlugin, RatingProvider {
+    let name = "Valoraciones (doble de prueba)"
+    var averages: [UUID: Double] = [:]
+    /// Las valoraciones que le han pedido añadir, en orden.
+    private(set) var added: [(bookID: UUID, stars: Int, comment: String)] = []
+
+    init(averages: [UUID: Double] = [:]) {
+        self.averages = averages
+    }
+
+    init(context: PluginContext) {}
+
+    func averageRating(for bookID: UUID) -> Double? {
+        averages[bookID]
+    }
+
+    func addRating(_ stars: Int, comment: String, for bookID: UUID) {
+        added.append((bookID, stars, comment))
+        averages[bookID] = Double(stars)
+    }
+}
+
+/// Doble de quien guarda las categorías (`CategoryProvider`).
+final class FakeCategoryProvider: FeaturePlugin, CategoryProvider {
+    let name = "Categorías (doble de prueba)"
+    var namesByBook: [UUID: [String]] = [:]
+
+    init(namesByBook: [UUID: [String]] = [:]) {
+        self.namesByBook = namesByBook
+    }
+
+    init(context: PluginContext) {}
+
+    func categoryNames(for bookID: UUID) -> [String] {
+        namesByBook[bookID] ?? []
+    }
+
+    func assignCategory(named name: String, to bookID: UUID) {
+        if !categoryNames(for: bookID).contains(name) {
+            namesByBook[bookID, default: []].append(name)
+        }
+    }
+}
+
+/// Doble de quien decide el siguiente libro (`NextBookProvider`), por ejemplo una cola.
+final class FakeNextBookProvider: FeaturePlugin, NextBookProvider {
+    let name = "Siguiente libro (doble de prueba)"
+    var nextBookID: UUID?
+
+    init(nextBookID: UUID? = nil) {
+        self.nextBookID = nextBookID
+    }
+
+    init(context: PluginContext) {}
+
+    func suggestedNextBook(in books: [Book]) -> Book? {
+        books.first { $0.id == nextBookID }
+    }
 }

@@ -186,23 +186,26 @@ struct LibraryImporterTests {
 final class ImportPluginTests {
     static let suiteName = "BookAppTests.ImportPlugin"
     let defaults: UserDefaults
-    let config: AppConfig
+    /// Quien guarda las páginas y las valoraciones: dobles de sus contratos.
+    let registry = PluginRegistry()
+    let pages = FakePageProvider()
+    let ratings = FakeRatingProvider()
 
     init() {
         defaults = makeDefaults(Self.suiteName)
-        config = AppConfig(defaults: defaults)
+        registry.register(pages)
+        registry.register(ratings)
     }
 
     deinit {
         defaults.removePersistentDomain(forName: Self.suiteName)
     }
 
-    /// El plugin, con la biblioteca y las categorías que necesita (ambas con espías).
-    func makePlugin(books: [Book] = []) async -> (ImportPlugin, BookListViewModel, CategoryPlugin) {
-        let library = await makeViewModel(storage: SpyStorageProvider(booksToLoad: books))
-        let categories = CategoryPlugin(config: config, storageProvider: SpyCategoryStorageProvider())
-        await categories.loadCategories()
-        let plugin = ImportPlugin(library: library, categoryPlugin: categories, defaults: defaults)
+    /// El plugin, con la biblioteca (espía) y un doble de las categorías, que requiere.
+    func makePlugin(books: [Book] = []) async -> (ImportPlugin, BookListViewModel, FakeCategoryProvider) {
+        let library = await makeViewModel(storage: SpyStorageProvider(booksToLoad: books), registry: registry)
+        let categories = FakeCategoryProvider()
+        let plugin = ImportPlugin(library: library, categories: categories, defaults: defaults, registry: registry)
         return (plugin, library, categories)
     }
 
@@ -227,7 +230,7 @@ final class ImportPluginTests {
         #expect(library.books.isEmpty)
     }
 
-    @Test("Importar añade los libros nuevos con su progreso, su valoración y sus categorías")
+    @Test("Importar añade los libros nuevos con sus páginas, su valoración y sus categorías")
     func importAddsBooksWithTheirData() async throws {
         let directory = try makeTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -247,17 +250,18 @@ final class ImportPluginTests {
 
         let klara = library.books[1]
         #expect(klara.status == .leyendo)
-        #expect(library.progress(for: klara.id) == ReadingProgress(bookID: klara.id, totalPages: 300, currentPage: 120))
-        #expect(library.reviews(for: klara.id).map(\.rating) == [4])
-        #expect(library.reviews(for: klara.id).first?.isUserReview == true)
-        // «Novela» ya existía y se reutiliza; «Favoritos» se crea.
-        #expect(categories.categories(for: klara.id).map(\.name).sorted() == ["Favoritos", "Novela"])
-        #expect(categories.categories.filter { $0.name == "Novela" }.count == 1)
+        #expect(pages.pages(for: klara.id)?.current == 120)
+        #expect(pages.pages(for: klara.id)?.total == 300)
+        // La media 4,4 se guarda como una valoración propia de 4 estrellas.
+        #expect(ratings.added.map(\.stars) == [4])
+        #expect(ratings.added.first?.bookID == klara.id)
+        #expect(ratings.added.first?.comment == "Importada (media 4.4)")
+        #expect(categories.categoryNames(for: klara.id) == ["Novela", "Favoritos"])
 
         // Terminado con total y sin página actual: se da por leído entero.
         let junco = library.books[2]
-        #expect(library.progress(for: junco.id)?.currentPage == 456)
-        #expect(library.reviews(for: junco.id).isEmpty)
+        #expect(pages.pages(for: junco.id)?.current == 456)
+        #expect(ratings.averageRating(for: junco.id) == nil)
 
         #expect(plugin.preview == nil)
         #expect(plugin.statusMessage == "Importados 2 libros (1 libro ya estaba y se ha omitido).")
@@ -285,10 +289,9 @@ final class ImportPluginTests {
         let directory = try makeTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let storage = SpyStorageProvider()
-        let library = await makeViewModel(storage: storage)
+        let library = await makeViewModel(storage: storage, registry: registry)
         await library.lastSave?.value
-        let categories = CategoryPlugin(config: config, storageProvider: SpyCategoryStorageProvider())
-        let plugin = ImportPlugin(library: library, categoryPlugin: categories, defaults: defaults)
+        let plugin = ImportPlugin(library: library, categories: FakeCategoryProvider(), defaults: defaults, registry: registry)
         plugin.loadPreview(from: try writeCSV("Titulo\nA\nB\nC\n", in: directory))
         let before = storage.savedBooks.count
 
@@ -314,31 +317,21 @@ final class ImportPluginTests {
         #expect(plugin.importedCount == 0)
     }
 
-#if Logros
-    // Con O2 en el producto: el logro de importar se consigue al importar y no se pierde
-    // al leer otro fichero (antes dependía del texto del último mensaje).
-    @Test("Logro «Nueva estantería» (O2): se consigue al importar y se mantiene")
-    func importAchievement() async throws {
+    @Test("Meta «Nueva estantería»: se consigue al importar y no se pierde al leer otro fichero")
+    func importMilestone() async throws {
         let directory = try makeTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let (plugin, library, _) = await makePlugin()
-        let registry = PluginRegistry()
-        registry.register(plugin)
-        func importProgress() -> Int? {
-            AchievementCatalog.evaluate(library: library, config: config, registry: registry)
-                .first { $0.id == "o3_first_import" }?.current
-        }
-
-        #expect(importProgress() == 0)
+        let (plugin, _, _) = await makePlugin()
+        #expect(plugin.milestones.first?.current == 0)
 
         plugin.loadPreview(from: try writeCSV("Titulo\nDune\n", in: directory))
         plugin.importPreview()
-        #expect(importProgress() == 1)
+        #expect(plugin.milestones.first?.current == 1)
 
         plugin.loadPreview(from: try writeCSV("Titulo\nOtro\n", in: directory))
-        #expect(importProgress() == 1)
+        #expect(plugin.milestones.map(\.id) == ["o3_first_import"])
+        #expect(plugin.milestones.first?.current == 1)
     }
-#endif
 
     @Test("Si el fichero no existe, avisa del error y no hay vista previa")
     func missingFile() async throws {

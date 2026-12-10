@@ -122,7 +122,8 @@ final class AuthorPluginTests {
         let registry = PluginRegistry()
         let library = await makeViewModel(storage: SpyStorageProvider(booksToLoad: books ?? [dune, mesias, klara]),
                                           registry: registry)
-        let plugin = AuthorPlugin(config: config, library: library, storageProvider: storage, defaults: defaults)
+        let plugin = AuthorPlugin(config: config, library: library, storageProvider: storage, defaults: defaults,
+                                  registry: registry)
         await plugin.loadAuthors()
         registry.register(plugin)
         return (plugin, library, registry)
@@ -157,11 +158,11 @@ final class AuthorPluginTests {
         #expect(plugin.author(key: "nadie") == nil)
     }
 
-    @Test("La valoración del autor usa las valoraciones de la biblioteca (F4)")
-    func ratingFromLibrary() async throws {
-        let (plugin, library, _) = await makePlugin()
-        library.updateReviews([BookReview(bookID: dune.id, userName: "Tú", rating: 4)], for: dune.id)
-        library.updateReviews([BookReview(bookID: mesias.id, userName: "Tú", rating: 5)], for: mesias.id)
+    @Test("La valoración del autor usa las de quien guarde las valoraciones (RatingProvider)")
+    func ratingFromProvider() async throws {
+        let (plugin, _, registry) = await makePlugin()
+        // Un doble de quien guarda las valoraciones: el plugin de autores no sabe quién es.
+        registry.register(FakeRatingProvider(averages: [dune.id: 4, mesias.id: 5]))
 
         let herbert = try #require(plugin.author(key: "frank herbert"))
 
