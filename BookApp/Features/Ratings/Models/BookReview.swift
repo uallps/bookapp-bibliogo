@@ -4,7 +4,7 @@ import Foundation
 /// Va aparte de Book y se enlaza por `bookID`, así el Core no depende de F4.
 /// El tipo se compila siempre; lo que depende del trait Valoraciones es dónde se guarda
 /// y dónde se muestra, siguiendo el mismo patrón que ReadingProgress y BookNote.
-struct BookReview: Identifiable, Codable {
+struct BookReview: Identifiable, Codable, Equatable {
     var id: UUID
     var bookID: UUID
     /// Nombre de quien escribe la valoración (otro usuario o el propio usuario).

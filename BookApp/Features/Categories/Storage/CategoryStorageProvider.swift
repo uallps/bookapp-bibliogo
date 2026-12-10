@@ -10,8 +10,9 @@ protocol CategoryStorageProvider {
 final class JSONCategoryStorageProvider: CategoryStorageProvider {
     private let fileURL: URL
 
-    init(filename: String = "categories.json") {
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+    /// - Parameter directory: dónde guardar. nil: la carpeta Documentos (las pruebas usan una temporal).
+    init(filename: String = "categories.json", directory: URL? = nil) {
+        let documents = directory ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
         fileURL = documents.appendingPathComponent(filename)
     }
 

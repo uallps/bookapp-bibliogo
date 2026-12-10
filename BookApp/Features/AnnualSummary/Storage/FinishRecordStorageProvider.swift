@@ -11,8 +11,9 @@ protocol FinishRecordStorageProvider {
 final class JSONFinishRecordStorageProvider: FinishRecordStorageProvider {
     private let fileURL: URL
 
-    init(filename: String = "finished_books.json") {
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+    /// - Parameter directory: dónde guardar. nil: la carpeta Documentos (las pruebas usan una temporal).
+    init(filename: String = "finished_books.json", directory: URL? = nil) {
+        let documents = directory ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
         fileURL = documents.appendingPathComponent(filename)
     }
 

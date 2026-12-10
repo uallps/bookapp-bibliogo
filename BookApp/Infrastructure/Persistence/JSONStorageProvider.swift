@@ -7,8 +7,10 @@ final class JSONStorageProvider: StorageProvider {
     private let notesURL: URL
     private let reviewsURL: URL
 
-    init(filename: String = "books.json") {
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+    /// - Parameter directory: dónde guardar. nil: la carpeta Documentos del usuario.
+    ///   Las pruebas le pasan una carpeta temporal, para no tocar los datos de verdad.
+    init(filename: String = "books.json", directory: URL? = nil) {
+        let documents = directory ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
         fileURL = documents.appendingPathComponent(filename)
         progressURL = documents.appendingPathComponent("progress.json")
         notesURL = documents.appendingPathComponent("notes.json")

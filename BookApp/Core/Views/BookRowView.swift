@@ -166,3 +166,29 @@ struct BookRowView: View {
         "Progreso: \(progress.percentage) % (\(progress.currentPage) de \(progress.totalPages) págs.)"
     }
 }
+
+// Una vista previa por caso. Cada una aparece como una pestaña en el lienzo de Xcode
+// (en Linux y Windows solo se comprueba que compila).
+#Preview("Leyendo") {
+    BookRowView(
+        book: Book(title: "El infinito en un junco", author: "Irene Vallejo", status: .leyendo),
+        progress: ReadingProgress(bookID: UUID(), totalPages: 456, currentPage: 120),
+        averageRating: 4.5,
+        reviewsCount: 2,
+        showAuthors: true,
+        showProgress: true,
+        advanceStatus: {}
+    )
+    .padding()
+}
+
+#Preview("Terminado, sin autor") {
+    BookRowView(
+        book: Book(title: "Klara y el Sol", status: .terminado),
+        progress: nil,
+        showAuthors: true,
+        showProgress: true,
+        advanceStatus: {}
+    )
+    .padding()
+}

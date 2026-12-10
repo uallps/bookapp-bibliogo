@@ -60,4 +60,18 @@ struct FinishDateSection: View {
         "No se sabe cuándo lo terminaste, así que no cuenta en ningún año."
     }
 }
+
+#Preview("Con fecha") {
+    Form {
+        FinishDateSection(finishedAt: Date(), markFinishedToday: {})
+    }
+    .padding()
+}
+
+#Preview("Sin fecha") {
+    Form {
+        FinishDateSection(finishedAt: nil, markFinishedToday: {})
+    }
+    .padding()
+}
 #endif

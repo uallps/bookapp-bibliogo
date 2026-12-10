@@ -4,7 +4,7 @@ import Foundation
 /// Va aparte de Book y se enlaza por `bookID`, así el Core no depende de F2.
 /// El tipo se compila siempre; lo que depende del trait Notas es dónde se guarda
 /// y dónde se muestra, siguiendo el mismo patrón que ReadingProgress.
-struct BookNote: Identifiable, Codable {
+struct BookNote: Identifiable, Codable, Equatable {
     var id = UUID()
     var bookID: UUID
     var kind: NoteKind
