@@ -29,6 +29,11 @@ final class CategoryPlugin: DataPlugin, ViewPlugin {
         Task { await loadCategories() }
     }
 
+    /// El que usa el registro al cargar el manifiesto del producto.
+    convenience init(context: PluginContext) {
+        self.init(config: context.config)
+    }
+
     /// Carga las categorías guardadas, solo la primera vez.
     /// Si aún no hay fichero, se quedan las categorías de partida.
     func loadCategories() async {

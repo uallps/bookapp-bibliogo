@@ -441,7 +441,7 @@ enum AchievementCatalog {
     }
 
     private static func plugin<T: FeaturePlugin>(ofType type: T.Type) -> T? {
-        PluginRegistry.shared.plugins.compactMap { $0 as? T }.first
+        PluginRegistry.shared.plugin(type)
     }
 }
 #endif

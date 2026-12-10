@@ -37,6 +37,11 @@ final class ExpensePlugin: DataPlugin, ViewPlugin {
         Task { await loadExpenses() }
     }
 
+    /// El que usa el registro al cargar el manifiesto del producto.
+    convenience init(context: PluginContext) {
+        self.init(library: context.library)
+    }
+
     func loadExpenses() async {
         guard !loaded else { return }
         loaded = true

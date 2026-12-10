@@ -27,6 +27,11 @@ final class ReadingQueuePlugin: DataPlugin, ViewPlugin {
         Task { await loadQueue() }
     }
 
+    /// El que usa el registro al cargar el manifiesto del producto.
+    convenience init(context: PluginContext) {
+        self.init(library: context.library)
+    }
+
     /// Carga la cola guardada la primera vez que se inicia el plugin.
     func loadQueue() async {
         guard !loaded else { return }

@@ -9,6 +9,10 @@ import Observation
 /// Como plugin de vista aporta su pantalla «Importar» y su ajuste.
 @Observable
 final class ImportPlugin: ViewPlugin {
+    /// «Importación requiere F3 Categorías»: crea y enlaza las categorías de los libros importados. El registro crea antes
+    /// el plugin de categorías y no carga un producto que no lo lleve.
+    static var requires: [FeaturePlugin.Type] { [CategoryPlugin.self] }
+
     let name = "Importación"
 
     /// Ruta del fichero en Linux y Windows, donde no hay selector de ficheros.
@@ -30,15 +34,26 @@ final class ImportPlugin: ViewPlugin {
     }
 
     @ObservationIgnored private let library: BookListViewModel
+    @ObservationIgnored private let categoryPlugin: CategoryPlugin
     @ObservationIgnored private let defaults: UserDefaults
 
     private static let showImportKey = "showImport"
 
-    init(library: BookListViewModel, defaults: UserDefaults = .standard) {
+    init(library: BookListViewModel, categoryPlugin: CategoryPlugin, defaults: UserDefaults = .standard) {
         self.library = library
+        self.categoryPlugin = categoryPlugin
         self.defaults = defaults
         filePath = LibraryImporter.defaultURL.path
         showImport = defaults.object(forKey: Self.showImportKey) as? Bool ?? true
+    }
+
+    /// El que usa el registro al cargar el manifiesto: el plugin de categorías ya está
+    /// creado, porque lo ha declarado en `requires`.
+    convenience init(context: PluginContext) {
+        guard let categoryPlugin = context.plugin(CategoryPlugin.self) else {
+            fatalError("La importación requiere el plugin de categorías")
+        }
+        self.init(library: context.library, categoryPlugin: categoryPlugin)
     }
 
     // MARK: - Leer y vista previa
@@ -92,7 +107,6 @@ final class ImportPlugin: ViewPlugin {
             return
         }
 
-        let categoryPlugin = PluginRegistry.shared.plugins.lazy.compactMap { $0 as? CategoryPlugin }.first
         var newBooks: [Book] = []
         for candidate in candidates {
             let book = Book(title: candidate.title, author: candidate.author, status: candidate.status)
@@ -117,11 +131,9 @@ final class ImportPlugin: ViewPlugin {
                 )], for: book.id)
             }
             // F3 Categorías: se crean las que no existan y se enlazan.
-            if let categoryPlugin {
-                for name in candidate.categories {
-                    if let categoryID = categoryPlugin.addCategory(named: name) {
-                        categoryPlugin.setCategory(categoryID, selected: true, for: book.id)
-                    }
+            for name in candidate.categories {
+                if let categoryID = categoryPlugin.addCategory(named: name) {
+                    categoryPlugin.setCategory(categoryID, selected: true, for: book.id)
                 }
             }
         }

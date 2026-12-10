@@ -5,6 +5,10 @@ import Observation
 /// Plugin de O9 Exportación (OR: CSV y/o Markdown).
 @Observable
 final class ExportPlugin: ViewPlugin {
+    /// «Exportación requiere F3 Categorías»: cada libro se exporta con sus categorías.
+    /// El registro crea antes el plugin de categorías y no carga un producto que no lo lleve.
+    static var requires: [FeaturePlugin.Type] { [CategoryPlugin.self] }
+
     let name = "Exportación"
 
     var includeCSV = true
@@ -24,14 +28,25 @@ final class ExportPlugin: ViewPlugin {
     private(set) var isError = false
 
     @ObservationIgnored private let library: BookListViewModel
+    @ObservationIgnored private let categoryPlugin: CategoryPlugin
     @ObservationIgnored private let defaults: UserDefaults
 
     private static let showExportKey = "showExport"
 
-    init(library: BookListViewModel, defaults: UserDefaults = .standard) {
+    init(library: BookListViewModel, categoryPlugin: CategoryPlugin, defaults: UserDefaults = .standard) {
         self.library = library
+        self.categoryPlugin = categoryPlugin
         self.defaults = defaults
         showExport = defaults.object(forKey: Self.showExportKey) as? Bool ?? true
+    }
+
+    /// El que usa el registro al cargar el manifiesto: el plugin de categorías ya está
+    /// creado, porque lo ha declarado en `requires`.
+    convenience init(context: PluginContext) {
+        guard let categoryPlugin = context.plugin(CategoryPlugin.self) else {
+            fatalError("La exportación requiere el plugin de categorías")
+        }
+        self.init(library: context.library, categoryPlugin: categoryPlugin)
     }
 
     var bookCount: Int { library.books.count }
@@ -48,11 +63,10 @@ final class ExportPlugin: ViewPlugin {
             statusMessage = "Selecciona al menos un formato (CSV o Markdown)."
             return
         }
-        let categoryPlugin = PluginRegistry.shared.plugins.compactMap { $0 as? CategoryPlugin }.first
         let items = library.books.map { book in
             let p = library.progress(for: book.id)
             let avg = library.averageRating(for: book.id)
-            let cats = categoryPlugin?.categories(for: book.id).map(\.name) ?? []
+            let cats = categoryPlugin.categories(for: book.id).map(\.name)
             return ExportBookItem(
                 title: book.title, author: book.author, status: book.status,
                 currentPage: p?.currentPage, totalPages: p?.totalPages,

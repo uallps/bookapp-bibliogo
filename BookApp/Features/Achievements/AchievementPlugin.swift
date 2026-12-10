@@ -51,6 +51,11 @@ final class AchievementPlugin: DataPlugin, ViewPlugin {
         Task { await loadAchievements() }
     }
 
+    /// El que usa el registro al cargar el manifiesto del producto.
+    convenience init(context: PluginContext) {
+        self.init(config: context.config, library: context.library)
+    }
+
     /// Carga los logros guardados la primera vez y registra los que ya se cumplan.
     func loadAchievements() async {
         guard !loaded else { return }
