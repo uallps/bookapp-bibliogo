@@ -33,6 +33,8 @@ final class SagaPlugin: DataPlugin, ViewPlugin {
     @ObservationIgnored private let storageProvider: SagaStorageProvider
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var loaded = false
+    /// El último guardado: las pruebas lo esperan antes de mirar lo que se ha guardado.
+    @ObservationIgnored private(set) var lastSave: Task<Void, Never>?
 
     private static let showSagasKey = "showSagas"
 
@@ -219,7 +221,9 @@ final class SagaPlugin: DataPlugin, ViewPlugin {
 
     private func save() {
         let data = data
-        Task {
+        let previous = lastSave
+        lastSave = Task {
+            await previous?.value
             do {
                 try await storageProvider.saveSagas(data)
             } catch {

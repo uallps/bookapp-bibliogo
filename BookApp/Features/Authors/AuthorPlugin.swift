@@ -38,6 +38,8 @@ final class AuthorPlugin: ViewPlugin {
     @ObservationIgnored private let storageProvider: AuthorStorageProvider
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var loaded = false
+    /// El último guardado: las pruebas lo esperan antes de mirar lo que se ha guardado.
+    @ObservationIgnored private(set) var lastSave: Task<Void, Never>?
 
     private static let showProfilesKey = "showAuthorProfiles"
 
@@ -227,7 +229,9 @@ final class AuthorPlugin: ViewPlugin {
 
     private func save() {
         let data = data
-        Task {
+        let previous = lastSave
+        lastSave = Task {
+            await previous?.value
             do {
                 try await storageProvider.saveAuthors(data)
             } catch {
