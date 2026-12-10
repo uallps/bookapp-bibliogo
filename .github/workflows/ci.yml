@@ -2,8 +2,13 @@ name: CI
 
 # Compila BookApp en los tres sistemas. En Linux la arranca y guarda capturas;
 # en Windows además pulsa los controles y comprueba la lista (scripts en .github/scripts/).
+#
+# Solo se lanza en las ramas de trabajo. En main y en las etiquetas ya compila, empaqueta
+# y captura todos los productos el flujo «Productos» (productos.yml), y repetirlo aquí
+# pediría más máquinas de macOS, que son las que más tardan en llegar.
 on:
   push:
+    branches-ignore: [main]   # al poner solo ramas, las etiquetas tampoco lo lanzan
   workflow_dispatch:
 
 jobs:
@@ -28,10 +33,13 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libgtk-4-dev libfontconfig-dev xvfb xdotool imagemagick fonts-dejavu
       - name: Compilar
         run: swift build --product BookApp
-      - name: Compilar el producto con todas las originales
-        run: swift build --product BookApp --traits Sugerencia,Logros,Importacion,ResumenAnual,Autores,Sagas,Portadas,ColaLectura,Exportacion,Gastos
-      - name: Compilar el producto con la sugerencia aleatoria (XOR)
-        run: swift build --product BookApp --traits SugerenciaAleatoria
+      - name: Compilar los productos de la línea (uno por miembro, Completa y el XOR de O1)
+        run: |
+          for producto in Lector Balance Coleccionista Vitrina Gestor Completa SugerenciaAleatoria; do
+            echo "::group::$producto"
+            swift build --product BookApp --traits "$producto"
+            echo "::endgroup::"
+          done
       - name: Arrancar y probar la interfaz (producto base)
         run: bash .github/scripts/linux-ui.sh
       - uses: actions/upload-artifact@v4
@@ -61,8 +69,8 @@ jobs:
         run: swift build --product BookApp
       - name: Arrancar y probar la interfaz
         run: ./.github/scripts/windows-ui.ps1
-      - name: Compilar el producto con todas las originales
-        run: swift build --product BookApp --traits Sugerencia,Logros,Importacion,ResumenAnual,Autores,Sagas,Portadas,ColaLectura,Exportacion,Gastos
+      - name: Compilar el producto Completa
+        run: swift build --product BookApp --traits Completa
       - name: Compilar el producto con la sugerencia aleatoria (XOR)
         run: swift build --product BookApp --traits SugerenciaAleatoria
       - uses: actions/upload-artifact@v4

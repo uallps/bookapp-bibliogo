@@ -32,6 +32,13 @@ if ($app.HasExited) { throw "La app se ha cerrado al arrancar" }
 $w = Get-AppWindow $app.Id
 Snap $w "1-inicio"
 if ((Count-Text "Dune") -ne 1) { throw "No se ve la lista de libros" }
+
+# Producto base: no lleva ninguna original, así que la barra lateral no tiene sus pantallas.
+foreach ($screen in "Sugerencia", "Logros", "Importar", "Resumen anual", "Autores", "Sagas", "Cola de lectura", "Exportar", "Gastos") {
+    if (@(Get-Controls $w | Where-Object { $_.Text -eq $screen -or $_.Text -like "* $screen" }).Count -ne 0) {
+        throw "El producto base no debería tener la pantalla $screen"
+    }
+}
 if ((Count-Text "Pendiente") -ne 1) { throw "Al empezar debería haber un libro pendiente" }
 
 # Cambiar el estado desde la fila (Pendiente → Leyendo) no abre el detalle.

@@ -1,0 +1,254 @@
+name: Productos
+
+# Compila todos los productos de la línea en los tres sistemas (en Release), los
+# empaqueta y hace una captura de cada uno. Al etiquetar una versión (v1.0.0) publica
+# una release con todos los paquetes, y avisa del resultado en Discord si hay webhook.
+#
+# Productos (sesión 9): el base (núcleo F1–F5), uno por miembro del equipo con sus dos
+# originales y el Completo. Se definen como traits en Package.swift y como targets
+# (con su esquema compartido) en el proyecto de Xcode.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]            # las PR a develop ya las compila la CI (ci.yml)
+  workflow_dispatch:
+
+jobs:
+  # ---------- macOS: el proyecto de Xcode, un esquema por producto ----------
+  macos:
+    name: macOS (${{ matrix.producto }})
+    runs-on: macos-26
+    strategy:
+      fail-fast: false            # si falla un producto, los demás siguen
+      matrix:
+        producto: [Base, Lector, Balance, Coleccionista, Vitrina, Gestor, Completa]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        run: |
+          # El esquema de Xcode se llama como el producto («BookApp Lector»).
+          if [ "${{ matrix.producto }}" = Base ]; then
+            ESQUEMA="BookApp"
+          else
+            ESQUEMA="BookApp ${{ matrix.producto }}"
+          fi
+          xcodebuild -project BookApp.xcodeproj \
+            -scheme "$ESQUEMA" -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
+          # ditto comprime la .app conservando su firma y sus enlaces.
+          ditto -c -k --keepParent \
+            "build/Build/Products/Release/$ESQUEMA.app" \
+            "BookApp-${{ matrix.producto }}-macOS.zip"
+          # Lo que se escribe en $GITHUB_ENV queda como variable para los pasos siguientes.
+          echo "ESQUEMA=$ESQUEMA" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BookApp-${{ matrix.producto }}-macOS
+          path: BookApp-${{ matrix.producto }}-macOS.zip
+          if-no-files-found: error    # si falta el fichero, el job falla
+      - name: Captura de la app
+        run: |
+          open "build/Build/Products/Release/$ESQUEMA.app"
+          sleep 8
+          screencapture -x captura-${{ matrix.producto }}-macOS.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captura-${{ matrix.producto }}-macOS
+          path: captura-${{ matrix.producto }}-macOS.png
+          if-no-files-found: error
+
+  # ---------- Linux: el paquete de Swift, un trait por producto ----------
+  linux:
+    name: Linux (${{ matrix.producto }})
+    runs-on: ubuntu-latest
+    container: swift:6.3-noble    # imagen oficial con Swift instalado
+    strategy:
+      fail-fast: false
+      matrix:
+        producto: [Base, Lector, Balance, Coleccionista, Vitrina, Gestor, Completa]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar GTK 4
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libgtk-4-dev libfontconfig-dev
+      # Guarda lo compilado (.build) para la próxima vez: solo se recompila lo que cambie.
+      - uses: actions/cache@v4
+        with:
+          path: .build
+          key: linux-${{ matrix.producto }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          restore-keys: linux-${{ matrix.producto }}-
+      - name: Compilar
+        run: |
+          TRAITS=""
+          if [ "${{ matrix.producto }}" != Base ]; then
+            TRAITS="--traits ${{ matrix.producto }}"
+          fi
+          # --static-swift-stdlib mete Swift dentro del ejecutable: solo hace falta GTK 4.
+          swift build -c release --product BookApp \
+            --static-swift-stdlib $TRAITS
+          # Junto al ejecutable van las carpetas de recursos (*.resources) de SwiftOpenUI.
+          cd .build/release
+          tar czf "$GITHUB_WORKSPACE/BookApp-${{ matrix.producto }}-Linux.tar.gz" \
+            BookApp *.resources
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BookApp-${{ matrix.producto }}-Linux
+          path: BookApp-${{ matrix.producto }}-Linux.tar.gz
+          if-no-files-found: error
+      - name: Captura de la app
+        run: |
+          # El runner de Linux no tiene pantalla: Xvfb crea una pantalla virtual.
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb imagemagick fonts-dejavu-core
+          Xvfb :99 -screen 0 1024x768x24 &
+          export DISPLAY=:99 GDK_BACKEND=x11 GSK_RENDERER=cairo
+          sleep 2
+          .build/release/BookApp &
+          sleep 8
+          import -window root captura-${{ matrix.producto }}-Linux.png    # ImageMagick
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captura-${{ matrix.producto }}-Linux
+          path: captura-${{ matrix.producto }}-Linux.png
+          if-no-files-found: error
+
+  # ---------- Windows: el mismo paquete, con el toolchain de Swift ----------
+  windows:
+    name: Windows (${{ matrix.producto }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        producto: [Base, Lector, Balance, Coleccionista, Vitrina, Gestor, Completa]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: seanmiddleditch/gha-setup-vsdevenv@v5
+      - uses: compnerd/gha-setup-swift@v0.3.0
+        with:
+          branch: swift-6.3.3-release
+          tag: 6.3.3-RELEASE
+      - uses: actions/cache@v4
+        with:
+          path: .build
+          key: windows-${{ matrix.producto }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          restore-keys: windows-${{ matrix.producto }}-
+      - name: Compilar
+        run: |
+          $traits = @()
+          if ("${{ matrix.producto }}" -ne "Base") {
+            $traits = @("--traits", "${{ matrix.producto }}")
+          }
+          swift build -c release --product BookApp @traits
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          # El .exe necesita las DLL del runtime de Swift: van en la misma carpeta.
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item .build/release/BookApp.exe dist/
+          Copy-Item -Recurse .build/release/*.resources dist/    # recursos de SwiftOpenUI
+          $swiftCore = (Get-Command swiftCore.dll).Source
+          Copy-Item "$(Split-Path $swiftCore)/*.dll" dist/
+          Compress-Archive -Path dist/* `
+            -DestinationPath BookApp-${{ matrix.producto }}-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BookApp-${{ matrix.producto }}-Windows
+          path: BookApp-${{ matrix.producto }}-Windows.zip
+          if-no-files-found: error
+      - name: Captura de la app
+        run: |
+          Start-Process dist/BookApp.exe -WorkingDirectory dist
+          Start-Sleep -Seconds 8
+          # Copia la pantalla a una imagen con las clases de .NET para dibujar.
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $pantalla = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $imagen = New-Object System.Drawing.Bitmap $pantalla.Width, $pantalla.Height
+          [System.Drawing.Graphics]::FromImage($imagen).CopyFromScreen(0, 0, 0, 0, $imagen.Size)
+          $imagen.Save("$PWD/captura-${{ matrix.producto }}-Windows.png")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captura-${{ matrix.producto }}-Windows
+          path: captura-${{ matrix.producto }}-Windows.png
+          if-no-files-found: error
+
+  # ---------- Release: solo al empujar una etiqueta v* ----------
+  release:
+    needs: [macos, linux, windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write             # crear la release necesita escribir en el repositorio
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: BookApp-*       # los paquetes, no las capturas
+          path: paquetes
+          merge-multiple: true     # todos los ficheros en la misma carpeta
+      - name: Crear la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            paquetes/* \
+            --repo "${{ github.repository }}" \
+            --title "BookApp ${{ github.ref_name }}" \
+            --generate-notes
+
+  # ---------- Aviso en Discord: siempre, haya ido bien o mal (si hay webhook) ----------
+  discord:
+    needs: [macos, linux, windows, release]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true    # si macOS ha fallado no hay captura, pero se avisa igual
+        with:
+          name: captura-Completa-macOS
+      - name: Avisar
+        run: |
+          icono() { [ "$1" = success ] && echo "✅" || { [ "$1" = skipped ] && echo "⏭️" || echo "❌"; }; }
+          if [ "${{ contains(needs.*.result, 'failure') }}" = true ]; then
+            TITULO="❌ Algún producto ha fallado"; COLOR=15158332
+          else
+            TITULO="✅ Todos los productos compilan"; COLOR=3066993
+          fi
+          ENLACE="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          if [ "${{ needs.release.result }}" = success ]; then
+            TITULO="🚀 Nueva versión ${{ github.ref_name }}"
+            ENLACE="${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}"
+          fi
+          # jq construye el JSON y escapa los textos (comillas, saltos de línea...).
+          jq -n --arg titulo "$TITULO" --arg enlace "$ENLACE" --argjson color $COLOR \
+            --arg repo "${{ github.repository }}" --arg rama "${{ github.ref_name }}" \
+            --arg autor "${{ github.actor }}" \
+            --arg macos "$(icono ${{ needs.macos.result }})" \
+            --arg linux "$(icono ${{ needs.linux.result }})" \
+            --arg windows "$(icono ${{ needs.windows.result }})" \
+            '{username: "GitHub Actions", embeds: [{
+                title: $titulo, url: $enlace, color: $color,
+                description: "\($repo) · \($rama) · \($autor)",
+                fields: [
+                  {name: "macOS", value: $macos, inline: true},
+                  {name: "Linux", value: $linux, inline: true},
+                  {name: "Windows", value: $windows, inline: true}
+                ]}]}' > aviso.json
+          # Si hay captura, el mensaje la muestra (se adjunta y se cita como attachment://).
+          ADJUNTO=()
+          if [ -f captura-Completa-macOS.png ]; then
+            jq '.embeds[0].image = {url: "attachment://captura-Completa-macOS.png"}' aviso.json > tmp.json && mv tmp.json aviso.json
+            ADJUNTO=(-F "files[0]=@captura-Completa-macOS.png")
+          fi
+          cat aviso.json
+          if [ -z "$DISCORD_WEBHOOK" ]; then
+            echo "No hay secreto DISCORD_WEBHOOK: no se envía el aviso."
+            exit 0
+          fi
+          curl -fsS -F "payload_json=<aviso.json" "${ADJUNTO[@]}" \
+            "$DISCORD_WEBHOOK"

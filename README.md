@@ -16,12 +16,21 @@ El mismo código de la carpeta `BookApp/` funciona en los tres sistemas:
 
 ## Productos
 
-| Producto | Xcode (Mac) | Linux y Windows |
-|---|---|---|
-| Base: Core y F1–F5 | scheme `BookApp` | `swift run BookApp` |
-| Completo: además, todas las originales | scheme `BookApp Completa` | `swift run --traits Sugerencia,Logros,Importacion,ResumenAnual,Autores,Sagas,Portadas,ColaLectura,Exportacion,Gastos BookApp` |
-| Base y una original concreta | (añadir su condición al target) | `swift run --traits Sagas BookApp` |
-| Sugerencia aleatoria (la otra opción del XOR de O1) | (añadir `Sugerencia SugerenciaAleatoria` al target) | `swift run --traits SugerenciaAleatoria BookApp` |
+Un producto es una selección de características. Todos llevan el núcleo común (F1–F5); cada miembro del equipo tiene el suyo, con sus dos originales. En `Package.swift` cada producto es un trait que activa las de sus características (`enabledTraits`); en Xcode, un target con su esquema compartido.
+
+| Producto | Características | Xcode (Mac) | Linux y Windows |
+|---|---|---|---|
+| Base | Núcleo y F1–F5 | esquema `BookApp` | `swift run BookApp` |
+| Lector (Sergio) | O1 Sugerencia y O2 Logros | esquema `BookApp Lector` | `swift run --traits Lector BookApp` |
+| Balance (Hugo) | O3 Importación y O4 Resumen anual | esquema `BookApp Balance` | `swift run --traits Balance BookApp` |
+| Coleccionista (Arturo) | O5 Autores y O6 Sagas | esquema `BookApp Coleccionista` | `swift run --traits Coleccionista BookApp` |
+| Vitrina (Javier) | O7 Portadas y O8 Cola de lectura | esquema `BookApp Vitrina` | `swift run --traits Vitrina BookApp` |
+| Gestor (Iván) | O9 Exportación y O10 Gastos | esquema `BookApp Gestor` | `swift run --traits Gestor BookApp` |
+| Completa | Las diez originales | esquema `BookApp Completa` | `swift run --traits Completa BookApp` |
+
+Una característica suelta también se puede probar con su trait (`swift run --traits Sagas BookApp`), y la otra opción del XOR de O1 con `--traits SugerenciaAleatoria`.
+
+**CI y entregas.** En cada rama de trabajo, `ci.yml` compila el base y la Completa en Xcode y todos los productos en Linux, arranca el producto base en Linux y le pasa la prueba de clics en Windows. En `main`, en las PR a `main` y en las etiquetas, `productos.yml` compila cada producto en los tres sistemas en Release, los empaqueta y hace una captura de cada uno. Al subir una etiqueta `v*` (por ejemplo, `v1.0.0`) crea una release de GitHub con todos los paquetes.
 
 ## Características
 
