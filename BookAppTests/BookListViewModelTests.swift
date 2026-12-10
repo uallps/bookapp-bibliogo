@@ -128,6 +128,23 @@ struct BookListViewModelTests {
         #expect(viewModel.books == books)
     }
 
+    // MARK: - Persistencia (XOR: JSON o SwiftData)
+
+    @Test("Al cambiar de almacenamiento carga los libros de ese y guarda allí lo siguiente")
+    func switchingStorage() async {
+        let first = SpyStorageProvider(booksToLoad: [Book(title: "En el primero")])
+        let second = SpyStorageProvider(booksToLoad: [Book(title: "En el segundo")])
+        let viewModel = await makeViewModel(storage: first)
+
+        await viewModel.useStorage(second)
+        viewModel.addBook()
+        await viewModel.lastSave?.value
+
+        #expect(viewModel.books.map(\.title) == ["En el segundo", "Libro nuevo"])
+        #expect(second.savedBooks.last?.map(\.title) == ["En el segundo", "Libro nuevo"])
+        #expect(first.savedBooks.allSatisfy { $0.map(\.title) == ["En el primero"] })
+    }
+
     // MARK: - Guardar
 
     @Test("Cada cambio de la lista se guarda")
