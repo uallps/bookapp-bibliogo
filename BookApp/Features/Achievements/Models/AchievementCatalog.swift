@@ -223,7 +223,8 @@ enum AchievementCatalog {
         // MARK: - O3 Importación
 #if Importacion
         if let importPlugin = plugin(ofType: ImportPlugin.self, in: registry), importPlugin.isEnabled {
-            let didImport = !(importPlugin.isError) && (importPlugin.statusMessage?.hasPrefix("Importados") == true)
+            // El contador del plugin, no su mensaje: el mensaje cambia al leer otro fichero.
+            let didImport = importPlugin.importedCount > 0
             results.append(AchievementStatus(
                 definition: AchievementDefinition(
                     id: "o3_first_import",

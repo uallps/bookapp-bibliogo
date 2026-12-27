@@ -23,6 +23,9 @@ final class ImportPlugin: ViewPlugin {
     private(set) var previewFileName = ""
     private(set) var statusMessage: String?
     private(set) var isError = false
+    /// Libros importados desde que se abrió la app. Lo leen los logros (O2): un dato
+    /// estable, en lugar del texto del mensaje, que cambia al leer otro fichero.
+    private(set) var importedCount = 0
 
     /// El ajuste «Mostrar importación». Es del plugin, no de AppConfig.
     var showImport: Bool {
@@ -137,6 +140,8 @@ final class ImportPlugin: ViewPlugin {
                 }
             }
         }
+        // Antes de añadirlos: quien observe la biblioteca (los logros) ya ve el contador.
+        importedCount += newBooks.count
         // Todos los libros de una vez: la biblioteca se guarda una sola vez.
         library.books.append(contentsOf: newBooks)
 

@@ -40,7 +40,7 @@ let package = Package(
 
         // Productos de la línea (sesión 9): un producto es una selección de características.
         // Todos llevan el núcleo común (F1–F5); cada miembro del equipo tiene el suyo con
-        // sus dos originales, y Completa las lleva todas. Sin traits, el producto base.
+        // sus dos originales, y Premium las lleva todas. Sin traits, el producto base.
         .trait(name: "Lector",        description: "Producto de Sergio: sugerencia y logros",
                enabledTraits: ["Sugerencia", "Logros"]),
         .trait(name: "Balance",       description: "Producto de Hugo: importación y resumen anual",
@@ -51,7 +51,7 @@ let package = Package(
                enabledTraits: ["Portadas", "ColaLectura"]),
         .trait(name: "Gestor",        description: "Producto de Iván: exportación y gastos",
                enabledTraits: ["Exportacion", "Gastos"]),
-        .trait(name: "Completa",      description: "Producto completo: las diez originales",
+        .trait(name: "Premium",       description: "Producto Premium: las diez originales",
                enabledTraits: ["Sugerencia", "Logros", "Importacion", "ResumenAnual", "Autores",
                                "Sagas", "Portadas", "ColaLectura", "Exportacion", "Gastos"]),
     ],
