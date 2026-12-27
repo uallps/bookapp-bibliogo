@@ -168,7 +168,9 @@ struct RatingsSection: View {
                     .bookCaption()
             }
 
-            ForEach($reviews) { $review in
+            // Sin $reviews: la fila solo lee, y un cierre dentro de `{ $review in` hace fallar
+            // al compilador de Swift 6.3.3 en Windows.
+            ForEach(reviews) { review in
                 ReviewRowView(review: review, onEdit: { startEditing(review) })
             }
             .onDelete { offsets in
