@@ -127,7 +127,7 @@ struct SettingsView: View {
                 }
             }
             .pickerStyle(.segmented)
-            Text("Cada almacenamiento guarda sus propios libros. Las notas, el progreso y los demás datos de las características van siempre en JSON.")
+            Text("Cada almacenamiento tiene sus propios libros: al cambiar, la biblioteca enseña los de ese.")
                 .font(.caption)
                 .foregroundColor(.secondary)
         }
