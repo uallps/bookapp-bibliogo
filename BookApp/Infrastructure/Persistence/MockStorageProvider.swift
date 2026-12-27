@@ -22,34 +22,4 @@ final class MockStorageProvider: StorageProvider {
     func saveBooks(books: [Book]) async throws {
         storedBooks = books
     }
-
-    private var storedProgress: [ReadingProgress] = []
-
-    func loadProgress() async throws -> [ReadingProgress] {
-        storedProgress
-    }
-
-    func saveProgress(progress: [ReadingProgress]) async throws {
-        storedProgress = progress
-    }
-
-    private var storedNotes: [BookNote] = []
-
-    func loadNotes() async throws -> [BookNote] {
-        storedNotes
-    }
-
-    func saveNotes(notes: [BookNote]) async throws {
-        storedNotes = notes
-    }
-
-    private var storedReviews: [BookReview] = []
-
-    func loadReviews() async throws -> [BookReview] {
-        storedReviews
-    }
-
-    func saveReviews(reviews: [BookReview]) async throws {
-        storedReviews = reviews
-    }
 }

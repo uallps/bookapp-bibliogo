@@ -20,15 +20,10 @@ struct AnnualSummary {
         var name: String { SpanishDate.monthName(number) }
     }
 
-    /// Una cifra del año que aporta otra original cuando está en el producto
-    /// (por ejemplo, el gasto de O10 o las sagas terminadas de O6). La vista la
-    /// dibuja sin saber de qué característica viene.
-    struct Extra: Identifiable {
-        let id: String
-        let label: String
-        let value: String
-        let systemImage: String
-    }
+    /// Una cifra del año que aporta otra característica cuando está en el producto
+    /// (lo gastado en libros, las sagas terminadas...). La vista la dibuja sin saber
+    /// de qué característica viene.
+    typealias Extra = YearlyFigure
 
     /// El libro mejor valorado del año.
     struct BestRated {
@@ -39,9 +34,9 @@ struct AnnualSummary {
     let year: Int
     /// Libros terminados en el año, del más antiguo al más reciente.
     let entries: [Entry]
-    /// Suma de las páginas (F1 Progreso) de los libros terminados que las tienen.
+    /// Suma de las páginas de los libros terminados que las tienen (si el producto las guarda).
     let pagesRead: Int
-    /// El mejor valorado (F4 Valoraciones). nil si ninguno tiene valoraciones.
+    /// El mejor valorado. nil si ninguno tiene valoraciones (o el producto no las lleva).
     let bestRated: BestRated?
 
     /// - Parameters:

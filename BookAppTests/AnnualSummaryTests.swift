@@ -226,12 +226,14 @@ final class AnnualSummaryPluginTests {
         #expect(plugin.booksWithoutDate.map(\.title) == ["Sin fecha"])
     }
 
-    @Test("El resumen usa las páginas (F1) y las valoraciones (F4) de la biblioteca")
-    func summaryUsesLibraryData() async {
+    @Test("El resumen usa las páginas y las valoraciones de quien las guarde")
+    func summaryUsesProviders() async {
         let book = Book(title: "Dune", status: .terminado)
-        let (plugin, library) = await makePlugin(books: [book])
-        library.updateProgress(ReadingProgress(bookID: book.id, totalPages: 600, currentPage: 600))
-        library.updateReviews([BookReview(bookID: book.id, userName: "Tú", rating: 5)], for: book.id)
+        let registry = PluginRegistry()
+        // Dobles de quien guarda las páginas y las valoraciones: el resumen no sabe quién es.
+        registry.register(FakePageProvider(totals: [book.id: 600]))
+        registry.register(FakeRatingProvider(averages: [book.id: 5]))
+        let (plugin, _) = await makePlugin(books: [book], registry: registry)
         plugin.setFinishDate(makeDate(year: 2026, month: 7, day: 7), for: book.id)
 
         plugin.selectedYear = 2026
@@ -266,6 +268,32 @@ final class AnnualSummaryPluginTests {
         let (plugin, _) = await makePlugin()
 
         #expect(plugin.extras.isEmpty)
+    }
+
+    @Test("Sin quien guarde páginas ni valoraciones, el resumen sale igual, sin esas cifras")
+    func summaryWithoutProviders() async {
+        let book = Book(title: "Dune", status: .terminado)
+        let (plugin, _) = await makePlugin(books: [book])
+        plugin.setFinishDate(makeDate(year: 2026, month: 7, day: 7), for: book.id)
+
+        plugin.selectedYear = 2026
+
+        #expect(plugin.summary.finishedCount == 1)
+        #expect(plugin.summary.pagesRead == 0)
+        #expect(plugin.summary.bestRated == nil)
+    }
+
+    @Test("Muestra las cifras del año que aporten otras características (YearlyFigureProvider)")
+    func extrasFromProviders() async {
+        let registry = PluginRegistry()
+        let (plugin, _) = await makePlugin(registry: registry)
+        let provider = FakeYearlyFigureProvider()
+        registry.register(provider)
+
+        plugin.selectedYear = 2025
+
+        #expect(plugin.extras.map(\.value) == ["Cifra de 2025"])
+        #expect(provider.askedYears == [2025])
     }
 
 #if Gastos
@@ -338,6 +366,19 @@ final class AnnualSummaryPluginTests {
 
         #expect(!plugin.isEnabled)
         #expect(defaults.object(forKey: "showAnnualSummary") as? Bool == false)
+    }
+}
+/// Doble de una característica que aporta una cifra al resumen del año.
+final class FakeYearlyFigureProvider: FeaturePlugin, YearlyFigureProvider {
+    let name = "Cifra del año (doble de prueba)"
+    private(set) var askedYears: [Int] = []
+
+    init() {}
+    init(context: PluginContext) {}
+
+    func yearlyFigure(in year: Int, finishDate: (UUID) -> Date?, calendar: Calendar) -> YearlyFigure? {
+        askedYears.append(year)
+        return YearlyFigure(id: "doble", label: "Cifra", value: "Cifra de " + String(year), systemImage: "star")
     }
 }
 #endif

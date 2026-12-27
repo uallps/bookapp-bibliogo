@@ -25,7 +25,7 @@ jobs:
       - name: Pruebas (producto Premium, con el SwiftUI de Apple)
         run: |
           xcodebuild test -project BookApp.xcodeproj -scheme BookApp -destination 'platform=macOS' \
-            SWIFT_ACTIVE_COMPILATION_CONDITIONS="DEBUG Premium Sugerencia Logros Importacion ResumenAnual Autores Sagas Portadas ColaLectura Exportacion Gastos" \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS="DEBUG Premium Progreso Notas Categorias Valoraciones Estadisticas Sugerencia Logros Importacion ResumenAnual Autores Sagas Portadas ColaLectura Exportacion Gastos" \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
 
   linux:
@@ -43,9 +43,9 @@ jobs:
         run: |
           swift test
           swift test --traits Premium
-      - name: Compilar los productos de la línea (uno por miembro, Premium y el XOR de O1)
+      - name: Compilar los productos de la línea (Común, uno por miembro, Premium y el XOR de O1)
         run: |
-          for producto in Lector Balance Coleccionista Vitrina Gestor Premium SugerenciaAleatoria; do
+          for producto in Comun Lector Balance Coleccionista Vitrina Gestor Premium SugerenciaAleatoria; do
             echo "::group::$producto"
             swift build --product BookApp --traits "$producto"
             echo "::endgroup::"

@@ -147,8 +147,24 @@ final class PluginRegistryTests {
 
         try registry.load(PluginManifest.plugins, config: config, library: library)
 
-        // F3 Categorías va en todos los productos, siempre la primera.
-        var expected = ["Categorías"]
+        // Primero las comunes que lleve (F1–F5) y después las originales, en el orden del
+        // manifiesto. El producto Base no lleva ninguna: solo el Core.
+        var expected: [String] = []
+#if Progreso
+        expected.append("Progreso")
+#endif
+#if Notas
+        expected.append("Notas y citas")
+#endif
+#if Categorias
+        expected.append("Categorías")
+#endif
+#if Valoraciones
+        expected.append("Valoraciones")
+#endif
+#if Estadisticas
+        expected.append("Estadísticas")
+#endif
 #if Sugerencia
         expected.append("Sugerencia de próxima lectura")
 #endif
@@ -182,16 +198,17 @@ final class PluginRegistryTests {
         #expect(registry.plugins.map(\.name) == expected)
     }
 
-    @Test("En el producto, solo las originales activas aportan pantalla a la barra lateral")
+    @Test("En el producto, solo las características activas con pantalla la aportan a la barra lateral")
     func productScreens() throws {
         let registry = PluginRegistry()
 
         try registry.load(PluginManifest.plugins, config: config, library: library)
 
-        // Las categorías (núcleo) no tienen pantalla propia: el producto base no añade ninguna.
+        // El producto Base (solo el Core) no añade ninguna pantalla; F5 Estadísticas es la
+        // única común con pantalla propia.
         let titles = registry.screens().map(\.title)
         #expect(!titles.contains("Categorías"))
-#if !Sugerencia && !Logros && !Importacion && !ResumenAnual && !Autores && !Sagas && !Portadas && !ColaLectura && !Exportacion && !Gastos
+#if !Estadisticas && !Sugerencia && !Logros && !Importacion && !ResumenAnual && !Autores && !Sagas && !Portadas && !ColaLectura && !Exportacion && !Gastos
         #expect(titles.isEmpty)
 #endif
         // El id de cada pantalla es su etiqueta en la barra lateral (si no, no se abre).

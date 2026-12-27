@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false            # si falla un producto, los demás siguen
       matrix:
-        producto: [Base, Lector, Balance, Coleccionista, Vitrina, Gestor, Premium]
+        producto: [Base, Comun, Lector, Balance, Coleccionista, Vitrina, Gestor, Premium]
     steps:
       - uses: actions/checkout@v4
       # Primero las pruebas: si alguna falla, el job se para y no hay paquete.
@@ -37,12 +37,13 @@ jobs:
           # con sus condiciones, las mismas que su target (SWIFT_ACTIVE_COMPILATION_CONDITIONS).
           case "${{ matrix.producto }}" in
             Base)          CONDICIONES="" ;;
-            Lector)        CONDICIONES="Lector Sugerencia Logros" ;;
-            Balance)       CONDICIONES="Balance Importacion ResumenAnual" ;;
-            Coleccionista) CONDICIONES="Coleccionista Autores Sagas" ;;
-            Vitrina)       CONDICIONES="Vitrina Portadas ColaLectura" ;;
-            Gestor)        CONDICIONES="Gestor Exportacion Gastos" ;;
-            Premium)      CONDICIONES="Premium Sugerencia Logros Importacion ResumenAnual Autores Sagas Portadas ColaLectura Exportacion Gastos" ;;
+            Comun)         CONDICIONES="Comun Progreso Notas Categorias Valoraciones Estadisticas" ;;
+            Lector)        CONDICIONES="Lector Progreso Notas Categorias Valoraciones Estadisticas Sugerencia Logros" ;;
+            Balance)       CONDICIONES="Balance Progreso Notas Categorias Valoraciones Estadisticas Importacion ResumenAnual" ;;
+            Coleccionista) CONDICIONES="Coleccionista Progreso Notas Categorias Valoraciones Estadisticas Autores Sagas" ;;
+            Vitrina)       CONDICIONES="Vitrina Progreso Notas Categorias Valoraciones Estadisticas Portadas ColaLectura" ;;
+            Gestor)        CONDICIONES="Gestor Progreso Notas Categorias Valoraciones Estadisticas Exportacion Gastos" ;;
+            Premium)       CONDICIONES="Premium Progreso Notas Categorias Valoraciones Estadisticas Sugerencia Logros Importacion ResumenAnual Autores Sagas Portadas ColaLectura Exportacion Gastos" ;;
           esac
           xcodebuild test -project BookApp.xcodeproj \
             -scheme BookApp -destination 'platform=macOS' \
@@ -92,7 +93,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        producto: [Base, Lector, Balance, Coleccionista, Vitrina, Gestor, Premium]
+        producto: [Base, Comun, Lector, Balance, Coleccionista, Vitrina, Gestor, Premium]
     steps:
       - uses: actions/checkout@v4
       - name: Instalar GTK 4
@@ -154,7 +155,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        producto: [Base, Lector, Balance, Coleccionista, Vitrina, Gestor, Premium]
+        producto: [Base, Comun, Lector, Balance, Coleccionista, Vitrina, Gestor, Premium]
     defaults:
       run:
         shell: pwsh

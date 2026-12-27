@@ -1,3 +1,4 @@
+#if Categorias
 import Foundation
 
 /// Dónde guarda el plugin sus categorías. Mismo patrón que `StorageProvider`.
@@ -29,3 +30,4 @@ final class JSONCategoryStorageProvider: CategoryStorageProvider {
         try encoded.write(to: fileURL)
     }
 }
+#endif

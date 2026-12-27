@@ -1,3 +1,4 @@
+#if Categorias
 import SwiftUI
 
 /// F3 Categorías en el detalle: selección por categoría para clasificar el libro
@@ -182,3 +183,4 @@ struct CategoriesSection: View {
         newName = ""
     }
 }
+#endif

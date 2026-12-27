@@ -33,8 +33,9 @@ $w = Get-AppWindow $app.Id
 Snap $w "1-inicio"
 if ((Count-Text "Dune") -ne 1) { throw "No se ve la lista de libros" }
 
-# Producto base: no lleva ninguna original, así que la barra lateral no tiene sus pantallas.
-foreach ($screen in "Sugerencia", "Logros", "Importar", "Resumen anual", "Autores", "Sagas", "Cola de lectura", "Exportar", "Gastos") {
+# Producto Base: solo el Core. No lleva ni F5 Estadísticas ni ninguna original, así que la
+# barra lateral no tiene sus pantallas.
+foreach ($screen in "Estadísticas", "Sugerencia", "Logros", "Importar", "Resumen anual", "Autores", "Sagas", "Cola de lectura", "Exportar", "Gastos") {
     if (@(Get-Controls $w | Where-Object { $_.Text -eq $screen -or $_.Text -like "* $screen" }).Count -ne 0) {
         throw "El producto base no debería tener la pantalla $screen"
     }

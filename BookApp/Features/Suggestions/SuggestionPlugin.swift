@@ -63,7 +63,7 @@ final class SuggestionPlugin: DataPlugin, ViewPlugin {
     }
 
     /// Calcula la sugerencia al entrar en la pantalla.
-    /// Si O8 Cola de lectura está en el producto y tiene algún libro pendiente, propone
+    /// Si el producto tiene una cola de lectura con algún libro pendiente, propone
     /// siempre el primero de la cola; si no, mantiene la sugerencia actual o usa la estrategia XOR.
     func ensureSuggestion() {
         if let queued = firstQueuedBookSuggestion() {
@@ -78,7 +78,7 @@ final class SuggestionPlugin: DataPlugin, ViewPlugin {
     /// Genera una nueva sugerencia.
     /// - Parameters:
     ///   - avoidCurrent: evita repetir el libro actual cuando hay más de un pendiente.
-    ///   - preferQueue: si es `true` y O8 Cola de lectura tiene libros, propone el primero de la cola.
+    ///   - preferQueue: si es `true` y hay una cola de lectura con libros, propone el primero.
     func suggestNext(avoidCurrent: Bool = true, preferQueue: Bool = false) {
         if preferQueue, let queued = firstQueuedBookSuggestion() {
             currentSuggestion = queued
@@ -87,7 +87,7 @@ final class SuggestionPlugin: DataPlugin, ViewPlugin {
         let excludedID = avoidCurrent ? currentSuggestion?.book.id : nil
         currentSuggestion = strategy.suggest(
             from: library.books,
-            progress: library.progress,
+            totalPages: { [registry] id in registry.provider(PageProvider.self)?.pages(for: id)?.total },
             criteria: criteria,
             excluding: excludedID
         )
@@ -99,17 +99,15 @@ final class SuggestionPlugin: DataPlugin, ViewPlugin {
         suggestNext(avoidCurrent: false, preferQueue: true)
     }
 
-    /// Interacción con O8 Cola de lectura: cuando ambos traits están en el mismo producto
-    /// y la cola está activa y no vacía, propone su primer libro pendiente.
+    /// Si el producto tiene una cola de lectura activa (quien cumpla `NextBookProvider`),
+    /// propone su primer libro pendiente. La sugerencia no sabe qué característica es:
+    /// solo pide al registro «el siguiente libro».
     private func firstQueuedBookSuggestion() -> BookSuggestion? {
-#if ColaLectura
-        guard let queuePlugin = registry.plugin(ReadingQueuePlugin.self),
-              queuePlugin.isEnabled,
-              let nextBook = queuePlugin.nextBook(in: library.books),
+        guard let nextBook = registry.provider(NextBookProvider.self)?.suggestedNextBook(in: library.books),
               nextBook.status == .pendiente else {
             return nil
         }
-        let pages = library.progress.first(where: { $0.bookID == nextBook.id && $0.totalPages > 0 })?.totalPages
+        let pages = registry.provider(PageProvider.self)?.pages(for: nextBook.id)?.total
         let estimate = pages.map { RandomSuggestionStrategy.formatReadingTime(pages: $0) }
         return BookSuggestion(
             book: nextBook,
@@ -117,9 +115,6 @@ final class SuggestionPlugin: DataPlugin, ViewPlugin {
             reason: "Es el primer libro de tu cola de lectura.",
             estimatedReadingTime: estimate
         )
-#else
-        return nil
-#endif
     }
 
     // MARK: - DataPlugin: el registro nos avisa de lo que pasa con los libros
@@ -162,6 +157,19 @@ final class SuggestionPlugin: DataPlugin, ViewPlugin {
                 set: { self.showSuggestions = $0 }
             )
         )
+    }
+}
+
+// MARK: - MilestoneProvider: las metas que propone esta característica
+
+extension SuggestionPlugin: MilestoneProvider {
+    var milestones: [Milestone] {
+        guard isEnabled else { return [] }
+        return [
+            Milestone(id: "o1_suggestion_used", title: "Déjate sorprender",
+                      description: "Obtén una sugerencia de próxima lectura.",
+                      systemImage: "sparkles", target: 1, current: currentSuggestion != nil ? 1 : 0),
+        ]
     }
 }
 #endif

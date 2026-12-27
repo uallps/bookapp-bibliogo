@@ -8,8 +8,8 @@ import Observation
 /// - Como plugin de datos, saca de su saga un libro borrado y renumera el resto.
 /// - Como plugin de vista, aporta «Saga · nº 2» en la fila, la sección del detalle para
 ///   elegir saga y orden, su pantalla «Sagas» y su ajuste.
-/// - Para otras originales (Resumen anual, Logros), dentro de `#if Sagas`:
-///   `saga(for:)`, `nextBook(in:)`, `completedSagas(books:)` y `progress(of:)`.
+/// - Aporta sus metas (`MilestoneProvider`) y su cifra del año (`YearlyFigureProvider`)
+///   a quien las pida al registro, sin saber quién es.
 @Observable
 final class SagaPlugin: DataPlugin, ViewPlugin {
     let name = "Sagas"
@@ -230,6 +230,43 @@ final class SagaPlugin: DataPlugin, ViewPlugin {
                 print("No se han guardado las sagas: \(error)")
             }
         }
+    }
+}
+
+// MARK: - MilestoneProvider: las metas que propone esta característica
+
+extension SagaPlugin: MilestoneProvider {
+    var milestones: [Milestone] {
+        guard isEnabled else { return [] }
+        return [
+            Milestone(id: "o6_first_saga", title: "En serie",
+                      description: "Crea o agrupa libros en tu primera saga.",
+                      systemImage: "books.vertical.circle.fill", target: 1, current: data.sagas.count),
+            Milestone(id: "o6_completed_saga", title: "Saga completada",
+                      description: "Termina todos los libros de una saga.",
+                      systemImage: "rosette", target: 1, current: completedSagas(books: library.books).count),
+        ]
+    }
+}
+
+// MARK: - YearlyFigureProvider: su cifra para el resumen de un año (si el producto hace un resumen anual)
+
+extension SagaPlugin: YearlyFigureProvider {
+    /// Las sagas terminadas ese año: todos sus libros terminados, y el último (con fecha
+    /// conocida) terminado en ese año.
+    func yearlyFigure(in year: Int, finishDate: (UUID) -> Date?, calendar: Calendar) -> YearlyFigure? {
+        guard isEnabled else { return nil }
+        let names = completedSagas(books: library.books).filter { saga in
+            let dates = progress(of: saga).books.compactMap { finishDate($0.id) }
+            guard let last = dates.max() else { return false }
+            return calendar.component(.year, from: last) == year
+        }.map(\.name)
+        return YearlyFigure(
+            id: "sagas",
+            label: names.count == 1 ? "Saga terminada" : "Sagas terminadas",
+            value: names.isEmpty ? "Ninguna" : names.joined(separator: ", "),
+            systemImage: "books.vertical"
+        )
     }
 }
 #endif

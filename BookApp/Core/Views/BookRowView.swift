@@ -1,15 +1,11 @@
 import SwiftUI
 
-/// Fila de un libro. No conoce el ViewModel ni los plugins: recibe los datos, los flags
-/// y la acción, y debajo muestra lo que le dé el registro para este libro.
+/// Fila de un libro. No conoce el ViewModel ni los plugins: recibe el libro, el flag
+/// del autor y la acción, y debajo muestra lo que le dé el registro para este libro
+/// (páginas, estrellas, categorías...): la fila no sabe de quién son.
 struct BookRowView: View {
     let book: Book
-    let progress: ReadingProgress?
-    var averageRating: Double? = nil
-    var reviewsCount: Int = 0
     let showAuthors: Bool
-    let showProgress: Bool
-    var showRatings: Bool = true
     let advanceStatus: () -> Void
 
 #if !canImport(SwiftOpenUI)
@@ -40,23 +36,6 @@ struct BookRowView: View {
                             Capsule()
                                 .fill(book.status == .leyendo ? Color.bookAccent : Color.bookSageSurface(for: colorScheme))
                         )
-
-                    if showRatings, let average = averageRating, reviewsCount > 0 {
-                        HStack(spacing: 3) {
-                            Image(systemName: "star.fill")
-                                .foregroundColor(.bookStar)
-                                .font(.system(size: 9))
-                            Text(ratingText(average: average, count: reviewsCount))
-                                .font(.caption2.weight(.semibold))
-                                .foregroundColor(.bookStar)
-                        }
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(
-                            Capsule()
-                                .fill(Color.bookStarSurface(for: colorScheme))
-                        )
-                    }
                 }
 
                 Text(book.title.isEmpty ? "Sin título" : book.title)
@@ -75,20 +54,6 @@ struct BookRowView: View {
                 // Lo que añaden los plugins.
                 ForEach(PluginRegistry.shared.bookRowViews(for: book)) { pluginView in
                     pluginView.view
-                }
-
-                if showProgress, let progress, progress.totalPages > 0 {
-                    VStack(alignment: .leading, spacing: 4) {
-                        BiblioProgressBar(
-                            progress: Double(progress.percentage) / 100.0,
-                            color: progress.color,
-                            height: 5
-                        )
-                        Text("\(progress.percentage)% · Pág. \(progress.currentPage) de \(progress.totalPages)")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                    }
-                    .padding(.top, 2)
                 }
             }
 
@@ -132,20 +97,6 @@ struct BookRowView: View {
                 Text(book.status.rawValue)
                     .bookCaption(color: book.status.color)
 
-                if showProgress, let progress {
-                    Text(progressText(progress))
-                        .bookCaption(color: progress.color)
-                }
-
-                if showRatings, let average = averageRating, reviewsCount > 0 {
-                    HStack(spacing: 3) {
-                        Image(systemName: "star.fill")
-                            .foregroundColor(.bookStar)
-                        Text(ratingText(average: average, count: reviewsCount))
-                            .bookCaption(color: .bookStar)
-                    }
-                }
-
                 // Lo que añaden los plugins.
                 ForEach(PluginRegistry.shared.bookRowViews(for: book)) { pluginView in
                     pluginView.view
@@ -154,17 +105,6 @@ struct BookRowView: View {
             .padding(.vertical, 4)
         }
     }
-
-    /// Texto con la media de valoración y el recuento de reseñas.
-    private func ratingText(average: Double, count: Int) -> String {
-        String(format: "%.1f (%d)", average, count)
-    }
-
-    /// Texto del progreso. Se monta como String para que el % se muestre tal cual
-    /// en todas las plataformas.
-    private func progressText(_ progress: ReadingProgress) -> String {
-        "Progreso: \(progress.percentage) % (\(progress.currentPage) de \(progress.totalPages) págs.)"
-    }
 }
 
 // Una vista previa por caso. Cada una aparece como una pestaña en el lienzo de Xcode
@@ -172,11 +112,7 @@ struct BookRowView: View {
 #Preview("Leyendo") {
     BookRowView(
         book: Book(title: "El infinito en un junco", author: "Irene Vallejo", status: .leyendo),
-        progress: ReadingProgress(bookID: UUID(), totalPages: 456, currentPage: 120),
-        averageRating: 4.5,
-        reviewsCount: 2,
         showAuthors: true,
-        showProgress: true,
         advanceStatus: {}
     )
     .padding()
@@ -185,9 +121,7 @@ struct BookRowView: View {
 #Preview("Terminado, sin autor") {
     BookRowView(
         book: Book(title: "Klara y el Sol", status: .terminado),
-        progress: nil,
         showAuthors: true,
-        showProgress: true,
         advanceStatus: {}
     )
     .padding()

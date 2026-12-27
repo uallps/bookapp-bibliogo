@@ -131,4 +131,36 @@ final class ExpensePlugin: DataPlugin, ViewPlugin {
         }
     }
 }
+
+// MARK: - MilestoneProvider: las metas que propone esta característica
+
+extension ExpensePlugin: MilestoneProvider {
+    var milestones: [Milestone] {
+        guard isEnabled else { return [] }
+        let totalSpent = Int(expenses.reduce(0) { $0 + max(0, $1.price) })
+        return [
+            Milestone(id: "o10_first_expense", title: "Presupuesto lector",
+                      description: "Registra el precio de al menos un libro.",
+                      systemImage: "eurosign.circle.fill", target: 1, current: expenses.count),
+            Milestone(id: "o10_fifty_spent", title: "Inversión cultural",
+                      description: "Alcanza 50 € invertidos en tus libros.",
+                      systemImage: "banknote.fill", target: 50, current: totalSpent),
+        ]
+    }
+}
+
+// MARK: - YearlyFigureProvider: su cifra para el resumen de un año (si el producto hace un resumen anual)
+
+extension ExpensePlugin: YearlyFigureProvider {
+    /// Lo gastado en los libros comprados ese año.
+    func yearlyFigure(in year: Int, finishDate: (UUID) -> Date?, calendar: Calendar) -> YearlyFigure? {
+        guard isEnabled else { return nil }
+        return YearlyFigure(
+            id: "gastos",
+            label: "Gasto en libros",
+            value: BookExpense.formatCurrency(totalSpent(in: year)),
+            systemImage: "eurosign.circle"
+        )
+    }
+}
 #endif

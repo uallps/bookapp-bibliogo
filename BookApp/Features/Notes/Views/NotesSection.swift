@@ -1,3 +1,4 @@
+#if Notas
 import SwiftUI
 
 /// F2 Notas y citas: sección del detalle que lista y permite añadir notas/citas de un libro.
@@ -238,3 +239,4 @@ private struct NoteRowView: View {
         )
     }
 }
+#endif

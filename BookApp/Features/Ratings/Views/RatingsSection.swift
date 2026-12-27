@@ -1,3 +1,4 @@
+#if Valoraciones
 import SwiftUI
 
 /// F4 Valoraciones y reseñas: sección del detalle que muestra las valoraciones
@@ -361,3 +362,4 @@ private struct ReviewRowView: View {
         return formatter.string(from: date)
     }
 }
+#endif

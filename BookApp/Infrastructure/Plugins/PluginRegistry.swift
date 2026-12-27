@@ -59,6 +59,12 @@ final class PluginRegistry {
         plugins.lazy.compactMap { $0 as? P }.first
     }
 
+    /// El primer plugin que ofrece un dato a los demás (`PageProvider`, `RatingProvider`...).
+    /// Quien lo pide no sabe qué característica lo cumple: nil si el producto no la lleva.
+    func provider<P>(_ type: P.Type) -> P? {
+        plugins.lazy.compactMap { $0 as? P }.first
+    }
+
     /// Los plugins que quieren saber qué pasa con los libros.
     private var dataPlugins: [DataPlugin] {
         plugins.compactMap { $0 as? DataPlugin }

@@ -20,31 +20,6 @@ struct JSONStorageProviderTests {
         #expect(loaded == books)
     }
 
-    @Test("El progreso, las notas y las valoraciones van cada uno en su fichero")
-    func featureDataGoesToItsOwnFiles() async throws {
-        let directory = try makeTemporaryDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let bookID = UUID()
-        let progress = [ReadingProgress(bookID: bookID, totalPages: 300, currentPage: 42)]
-        var note = BookNote(bookID: bookID, kind: .quote, text: "Una cita", page: 12)
-        note.createdAt = Date(timeIntervalSinceReferenceDate: 0)      // fecha exacta, sin decimales
-        let review = BookReview(bookID: bookID, userName: "Tú", rating: 4, comment: "Bien",
-                                date: Date(timeIntervalSinceReferenceDate: 86_400), isUserReview: true)
-        let storage = JSONStorageProvider(directory: directory)
-
-        try await storage.saveProgress(progress: progress)
-        try await storage.saveNotes(notes: [note])
-        try await storage.saveReviews(reviews: [review])
-        let reopened = JSONStorageProvider(directory: directory)
-
-        #expect(try await reopened.loadProgress() == progress)
-        #expect(try await reopened.loadNotes() == [note])
-        #expect(try await reopened.loadReviews() == [review])
-        for file in ["progress.json", "notes.json", "reviews.json"] {
-            #expect(FileManager.default.fileExists(atPath: directory.appendingPathComponent(file).path))
-        }
-    }
-
     @Test("Si aún no hay fichero, cargar lanza un error (y el ViewModel se queda con los de ejemplo)")
     func loadingWithoutFileThrows() async throws {
         let directory = try makeTemporaryDirectory()

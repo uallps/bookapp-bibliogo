@@ -1,3 +1,4 @@
+#if Progreso
 import SwiftUI
 
 /// F1 Progreso: sección del detalle para indicar el total de páginas y la página actual.
@@ -50,3 +51,4 @@ struct ProgressSection: View {
         "Leído: \(progress.percentage) %"
     }
 }
+#endif

@@ -21,7 +21,7 @@ struct AuthorSummary: Identifiable {
     let key: String
     let name: String
     let books: [Book]
-    /// Media de las valoraciones medias (F4) de sus libros que tienen alguna.
+    /// Media de las valoraciones medias de sus libros que tienen alguna (si el producto las lleva).
     let averageRating: Double?
 
     var id: String { key }

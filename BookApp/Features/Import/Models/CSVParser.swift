@@ -1,8 +1,8 @@
 #if Importacion
 import Foundation
 
-/// O3 Importación: lector de CSV según la RFC 4180, la misma norma que usa la
-/// exportación (O9): campos separados por comas, entre comillas si contienen comas,
+/// O3 Importación: lector de CSV según la RFC 4180 (la misma norma que usa la
+/// exportación): campos separados por comas, entre comillas si contienen comas,
 /// comillas o saltos de línea, y las comillas dentro de un campo duplicadas ("").
 ///
 /// También acepta lo que suelen generar las hojas de cálculo en español: punto y coma
