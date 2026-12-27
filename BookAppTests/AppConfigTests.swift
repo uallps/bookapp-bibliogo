@@ -34,4 +34,15 @@ final class AppConfigTests {
         #expect(reopened.showAuthors == false)
         #expect(defaults.object(forKey: "showAuthors") as? Bool == false)
     }
+
+    @Test("Los libros se guardan en JSON hasta que se elige otro almacenamiento, y se conserva")
+    func storageTypeSurvivesRelaunch() {
+        let config = AppConfig(defaults: defaults)
+        #expect(config.storageType == .json)
+
+        let last = StorageType.allCases.last!       // SwiftData en Apple; JSON en Linux y Windows
+        config.storageType = last
+
+        #expect(AppConfig(defaults: defaults).storageType == last)
+    }
 }

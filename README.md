@@ -37,7 +37,8 @@ Una característica suelta también se puede probar con su trait (`swift run --t
 
 | | Característica | Cómo varía | Responsable |
 |---|---|---|---|
-| Core | Biblioteca: libros con título, autor y estado; alta, edición, cambio de estado, borrado y persistencia en JSON | Siempre | |
+| Core | Biblioteca: libros con título, autor y estado; alta, edición, cambio de estado y borrado | Siempre | |
+| Persistencia | Dónde se guardan los libros, XOR: JSON o SwiftData (solo en Apple) | Siempre; se elige en Ajustes (en Linux y Windows, siempre JSON) | |
 | F1 | Progreso de lectura: total de páginas, página actual y porcentaje | Trait `Progreso`; se muestra u oculta en Ajustes | Hugo |
 | F2 | Notas y citas | Trait `Notas`; ídem | Sergio |
 | F3 | Categorías y filtro de la biblioteca | Trait `Categorias`; ídem | Arturo |
@@ -71,7 +72,7 @@ BookApp/
 ├── Application/       BookApp (@main), PluginManifest, AppConfig (ajustes del Core), Theme
 ├── Core/              Models (Book, ReadingStatus), ViewModels, Views
 ├── Features/          Una carpeta por característica (Progress, Notes, Categories...)
-└── Infrastructure/    Persistence (StorageProvider, JSON, Mock) y Plugins (registro, protocolos y contratos)
+└── Infrastructure/    Persistence (StorageProvider, JSON, SwiftData, Mock, StorageType) y Plugins (registro, protocolos y contratos)
 BookAppTests/          Pruebas (Swift Testing): núcleo, registro y un fichero por característica
 ```
 

@@ -26,7 +26,7 @@ final class BookListViewModel {
         didSet { save() }
     }
 
-    @ObservationIgnored private let storageProvider: StorageProvider
+    @ObservationIgnored private var storageProvider: StorageProvider
     /// El registro al que avisa de los cambios (observador). En la app, el compartido;
     /// en las pruebas, uno propio para cada prueba.
     @ObservationIgnored private let registry: PluginRegistry
@@ -55,6 +55,15 @@ final class BookListViewModel {
             print("No se han cargado libros: \(error)")
         }
     }
+    /// Cambia dónde se guardan los libros (el XOR de persistencia, desde Ajustes) y carga
+    /// los que haya allí. Cada almacenamiento tiene sus libros: no se copian de uno a otro.
+    func useStorage(_ provider: StorageProvider) async {
+        await lastSave?.value        // termina de guardar en el anterior
+        storageProvider = provider
+        loaded = false
+        await loadBooks()
+    }
+
     /// Pasa el libro al estado siguiente: Pendiente → Leyendo → Terminado → Pendiente.
     func advanceStatus(id: UUID) {
         guard let index = books.firstIndex(where: { $0.id == id }) else { return }

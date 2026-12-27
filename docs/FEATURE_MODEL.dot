@@ -15,6 +15,15 @@ digraph FeatureModel {
     Core  [label="Core: biblioteca\nid, título, autor, estado;\nañadir, editar, borrar, guardar", fillcolor="#dce9f7", width=3.3]
     Root -> Core [arrowhead=dot]
 
+    // ---------- Persistencia: obligatoria, XOR (se elige en Ajustes) ----------
+    Pers [label="Persistencia de los libros\n(se elige en Ajustes)", fillcolor="#dce9f7", width=3.3]
+    Root -> Pers [arrowhead=dot]
+    XORP [label="XOR", shape=circle, style=filled, fillcolor=black, fontcolor=white, fontsize=9, width=0.45, fixedsize=true]
+    PJ [label="JSON", fillcolor="#eef4fb", fontsize=11, width=3.1]
+    PS [label="SwiftData (solo Apple)", fillcolor="#eef4fb", fontsize=11, width=3.1]
+    Pers -> XORP
+    XORP -> {PJ PS}
+
     // ---------- Comunes F1–F5: cada una, hija opcional independiente ----------
     F1 [label="F1 Progreso (Hugo)\ntrait Progreso", fillcolor="#eef4fb", width=3.3]
     F2 [label="F2 Notas y citas (Sergio)\ntrait Notas", fillcolor="#eef4fb", width=3.3]

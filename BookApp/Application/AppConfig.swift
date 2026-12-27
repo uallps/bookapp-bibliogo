@@ -12,11 +12,17 @@ final class AppConfig {
     var showAuthors: Bool {
         didSet { store(showAuthors, forKey: "showAuthors") }
     }
+    /// Persistencia de los libros (XOR: JSON o SwiftData). Por defecto, JSON.
+    var storageType: StorageType {
+        didSet { store(storageType.rawValue, forKey: "storageType") }
+    }
+
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         showAuthors = defaults.object(forKey: "showAuthors") as? Bool ?? true
+        storageType = StorageType(rawValue: defaults.string(forKey: "storageType") ?? "") ?? .json
     }
 
     private func store(_ value: Any, forKey key: String) {

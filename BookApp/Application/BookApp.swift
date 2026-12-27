@@ -13,7 +13,8 @@ struct BookApp: App {
     init() {
         let config = AppConfig()
         // La biblioteca: los plugins que necesitan los libros (o cambiarlos) la reciben en su contexto.
-        let viewModel = BookListViewModel()
+        // Los libros se guardan en el almacenamiento elegido en Ajustes (XOR: JSON o SwiftData).
+        let viewModel = BookListViewModel(storageProvider: config.storageType.makeProvider())
         do {
             try PluginRegistry.shared.load(PluginManifest.plugins, config: config, library: viewModel)
         } catch {
@@ -42,6 +43,7 @@ struct BookApp: App {
                 .tabItem { Label("Ajustes", systemImage: "slider.horizontal.3") }
             }
             .environment(config)
+            .environment(viewModel)
             .tint(Color.bookAccent)
 #elseif os(macOS)
             NavigationSplitView {
@@ -102,6 +104,7 @@ struct BookApp: App {
                 }
             }
             .environment(config)
+            .environment(viewModel)
             .tint(Color.bookAccent)
 #else
             NavigationSplitView {
@@ -136,6 +139,7 @@ struct BookApp: App {
                 }
             }
             .environment(config)
+            .environment(viewModel)
 #endif
         }
 #if os(macOS)

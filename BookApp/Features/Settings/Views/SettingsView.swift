@@ -7,6 +7,8 @@ struct SettingsView: View {
 
 #if !canImport(SwiftOpenUI)
     @Environment(\.colorScheme) private var colorScheme
+    /// La biblioteca, para cambiar dónde se guardan los libros (XOR de persistencia).
+    @Environment(BookListViewModel.self) private var library
 #endif
 
     var body: some View {
@@ -62,6 +64,8 @@ struct SettingsView: View {
                     }
                     .biblioCard(scheme: colorScheme, cornerRadius: 18, padding: 16)
 
+                    storageCard
+
                     HStack(spacing: 12) {
                         ZStack {
                             RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -100,6 +104,34 @@ struct SettingsView: View {
 #else
         return 18
 #endif
+    }
+
+    /// Persistencia (XOR): dónde se guardan los libros. Solo en Apple hay dónde elegir;
+    /// en Linux y Windows los libros van siempre en JSON. Al cambiar, la biblioteca carga
+    /// los libros de ese almacenamiento.
+    private var storageCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Almacenamiento", systemImage: "externaldrive")
+                .font(.caption.weight(.bold))
+                .foregroundColor(Color.bookAccentAdaptive(for: colorScheme))
+            Picker("Guardar los libros en", selection: Binding(
+                get: { config.storageType },
+                set: { type in
+                    config.storageType = type
+                    let library = library
+                    Task { await library.useStorage(type.makeProvider()) }
+                }
+            )) {
+                ForEach(StorageType.allCases) { type in
+                    Text(type.rawValue).tag(type)
+                }
+            }
+            .pickerStyle(.segmented)
+            Text("Cada almacenamiento guarda sus propios libros. Las notas, el progreso y los demás datos de las características van siempre en JSON.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
+        .biblioCard(scheme: colorScheme, cornerRadius: 18, padding: 16)
     }
 
 #endif
