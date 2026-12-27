@@ -6,7 +6,9 @@ Estado final de BookApp (BiblioGo) tras las sesiones 3 a 11. La primera versión
 
 ![Modelo de características de BookApp](FEATURE_MODEL.png)
 
-Fuente: [FEATURE_MODEL.dot](FEATURE_MODEL.dot) (Graphviz). Para regenerar la imagen: `dot -Tpng -Gdpi=150 docs/FEATURE_MODEL.dot -o docs/FEATURE_MODEL.png`.
+El Core y la persistencia van siempre; F1–F5 y las originales se eligen al configurar cada producto. Bajo cada característica, su responsable.
+
+Fuente: [FEATURE_MODEL.svg](FEATURE_MODEL.svg), que se puede editar y poner en una diapositiva sin perder calidad. Para regenerar la imagen: `rsvg-convert -w 1920 docs/FEATURE_MODEL.svg -o docs/FEATURE_MODEL.png`.
 
 ## Características
 
@@ -38,7 +40,7 @@ Las comunes (F1–F5) son opcionales al configurar y obligatorias de implementar
 |---|---|
 | O3 Importación requiere F3 Categorías | Al configurar (`Importacion` activa `Categorias` en `Package.swift`), al compilar (`#error` en `PluginManifest.swift`) y al arrancar (`ImportPlugin.requires`: si falta, `PluginRegistry.load` lanza `PluginError.missingRequirement`) |
 | O9 Exportación requiere F3 Categorías | Igual: `enabledTraits`, `#error` y `ExportPlugin.requires` |
-| La sugerencia aleatoria requiere O1 | Al configurar (`enabledTraits` del trait `SugerenciaAleatoria`) y al compilar (`#error`) |
+| La sugerencia aleatoria requiere O1 (es su hija en el diagrama) | Al configurar (`enabledTraits` del trait `SugerenciaAleatoria`) y al compilar (`#error`) |
 | O1: una sola estrategia (XOR) | Al compilar: `#if SugerenciaAleatoria` elige la estrategia |
 | Persistencia: un solo almacenamiento (XOR) | En la app: `AppConfig.storageType` (un enum) y un selector en Ajustes; SwiftData solo existe con `#if canImport(SwiftData)` |
 | O9: al menos un formato (OR) | En la app: el botón Exportar se desactiva si no hay ningún formato elegido |

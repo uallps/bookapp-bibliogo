@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" text-anchor="middle">
+  <!-- BookApp (BiblioGo): modelo de características final. Es la fuente de FEATURE_MODEL.png:
+       rsvg-convert -w 1920 docs/FEATURE_MODEL.svg -o docs/FEATURE_MODEL.png -->
+  <rect width="1920" height="1080" fill="#fff"/>
+  <line x1="960" y1="110" x2="142.75" y2="196" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="960" y1="110" x2="376.25" y2="196" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="960" y1="110" x2="609.75" y2="196" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="960" y1="110" x2="843.25" y2="196" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="960" y1="110" x2="1076.75" y2="196" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="960" y1="110" x2="1310.25" y2="196" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="960" y1="110" x2="1543.75" y2="196" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="960" y1="110" x2="1777.25" y2="196" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="825" y="34" width="270" height="76" rx="9" fill="#2f6096" stroke="#2f6096" stroke-width="2.5"/>
+  <text x="960" y="83" font-size="36" fill="#fff" font-weight="bold">BookApp</text>
+  <rect x="34" y="205" width="217.5" height="112" rx="9" fill="#e3ebf3" stroke="#2f6096" stroke-width="2.5"/>
+  <text x="142.75" y="269" font-size="26" fill="#17304f" font-weight="bold">Core</text>
+  <circle cx="142.75" cy="196" r="9" fill="#17304f" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="267.5" y="205" width="217.5" height="112" rx="9" fill="#e3ebf3" stroke="#2f6096" stroke-width="2.5"/>
+  <text x="376.25" y="269" font-size="26" fill="#17304f" font-weight="bold">Persistencia</text>
+  <circle cx="376.25" cy="196" r="9" fill="#17304f" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="501" y="205" width="217.5" height="112" rx="9" fill="#fff" stroke="#2f6096" stroke-width="2.5"/>
+  <text x="609.75" y="256" font-size="26" fill="#17304f" font-weight="bold">F1 Progreso</text>
+  <text x="609.75" y="283" font-size="21" fill="#555">Hugo</text>
+  <circle cx="609.75" cy="196" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="734.5" y="205" width="217.5" height="112" rx="9" fill="#fff" stroke="#2f6096" stroke-width="2.5"/>
+  <text x="843.25" y="255" font-size="25" fill="#17304f" font-weight="bold">F2 Notas y citas</text>
+  <text x="843.25" y="283" font-size="21" fill="#555">Sergio</text>
+  <circle cx="843.25" cy="196" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="968" y="205" width="217.5" height="112" rx="9" fill="#fff" stroke="#2f6096" stroke-width="2.5"/>
+  <text x="1076.75" y="256" font-size="26" fill="#17304f" font-weight="bold">F3 Categorías</text>
+  <text x="1076.75" y="283" font-size="21" fill="#555">Arturo</text>
+  <circle cx="1076.75" cy="196" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="1201.5" y="205" width="217.5" height="112" rx="9" fill="#fff" stroke="#2f6096" stroke-width="2.5"/>
+  <text x="1310.25" y="256" font-size="26" fill="#17304f" font-weight="bold">F4 Valoraciones</text>
+  <text x="1310.25" y="283" font-size="21" fill="#555">Javier</text>
+  <circle cx="1310.25" cy="196" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="1435" y="205" width="217.5" height="112" rx="9" fill="#fff" stroke="#2f6096" stroke-width="2.5"/>
+  <text x="1543.75" y="256" font-size="26" fill="#17304f" font-weight="bold">F5 Estadísticas</text>
+  <text x="1543.75" y="283" font-size="21" fill="#555">Iván</text>
+  <circle cx="1543.75" cy="196" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="1668.5" y="205" width="217.5" height="112" rx="9" fill="#faf4e1" stroke="#c9a227" stroke-width="2.5"/>
+  <text x="1777.25" y="269" font-size="26" fill="#17304f" font-weight="bold">Originales</text>
+  <circle cx="1777.25" cy="196" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="376.25" y1="317" x2="278.25" y2="416" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="376.25" y1="317" x2="474.25" y2="416" stroke="#17304f" stroke-width="2.5"/>
+  <path d="M343.9,349.7 A46,46 0 0 0 408.6,349.7" fill="none" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="188.25" y="425" width="180" height="64" rx="9" fill="#fff" stroke="#2f6096" stroke-width="2.5"/>
+  <text x="278.25" y="465" font-size="26" fill="#17304f" font-weight="bold">JSON</text>
+  <rect x="384.25" y="425" width="180" height="64" rx="9" fill="#fff" stroke="#2f6096" stroke-width="2.5"/>
+  <text x="474.25" y="465" font-size="26" fill="#17304f" font-weight="bold">SwiftData</text>
+  <circle cx="278.25" cy="416" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <circle cx="474.25" cy="416" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="1777.25" y1="317" x2="1777.25" y2="622" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="121.2" y1="622" x2="1798.8" y2="622" stroke="#17304f" stroke-width="2.5"/>
+  <defs><marker id="req" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L12,6 L0,12 z" fill="#8a6200"/></marker></defs>
+  <path d="M539,680 V540 H1042.75 V321" fill="none" stroke="#8a6200" stroke-width="3.5" stroke-dasharray="13 8" marker-end="url(#req)"/>
+  <path d="M1567.4,680 V540 H1110.75 V321" fill="none" stroke="#8a6200" stroke-width="3.5" stroke-dasharray="13 8" marker-end="url(#req)"/>
+  <text x="791" y="526" font-size="26" font-style="italic" fill="#8a6200">«requiere»</text>
+  <text x="1339" y="526" font-size="26" font-style="italic" fill="#8a6200">«requiere»</text>
+  <line x1="121.2" y1="622" x2="121.2" y2="671" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="34" y="680" width="174.4" height="122" rx="9" fill="#faf4e1" stroke="#c9a227" stroke-width="2.5"/>
+  <text x="121.2" y="721" font-size="25" fill="#17304f" font-weight="bold">O1</text>
+  <text x="121.2" y="749" font-size="25" fill="#17304f" font-weight="bold">Sugerencia</text>
+  <text x="121.2" y="777" font-size="21" fill="#555">Sergio</text>
+  <circle cx="121.2" cy="671" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="307.6" y1="622" x2="307.6" y2="671" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="220.4" y="680" width="174.4" height="122" rx="9" fill="#faf4e1" stroke="#c9a227" stroke-width="2.5"/>
+  <text x="307.6" y="721" font-size="25" fill="#17304f" font-weight="bold">O2</text>
+  <text x="307.6" y="749" font-size="25" fill="#17304f" font-weight="bold">Logros</text>
+  <text x="307.6" y="777" font-size="21" fill="#555">Sergio</text>
+  <circle cx="307.6" cy="671" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="494" y1="622" x2="494" y2="671" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="406.8" y="680" width="174.4" height="122" rx="9" fill="#faf4e1" stroke="#c9a227" stroke-width="2.5"/>
+  <text x="494" y="721" font-size="25" fill="#17304f" font-weight="bold">O3</text>
+  <text x="494" y="749" font-size="25" fill="#17304f" font-weight="bold">Importación</text>
+  <text x="494" y="777" font-size="21" fill="#555">Hugo</text>
+  <circle cx="494" cy="671" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="680.4" y1="622" x2="680.4" y2="671" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="593.2" y="680" width="174.4" height="122" rx="9" fill="#faf4e1" stroke="#c9a227" stroke-width="2.5"/>
+  <text x="680.4" y="721" font-size="25" fill="#17304f" font-weight="bold">O4 Resumen</text>
+  <text x="680.4" y="749" font-size="25" fill="#17304f" font-weight="bold">anual</text>
+  <text x="680.4" y="777" font-size="21" fill="#555">Hugo</text>
+  <circle cx="680.4" cy="671" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="866.8" y1="622" x2="866.8" y2="671" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="779.6" y="680" width="174.4" height="122" rx="9" fill="#faf4e1" stroke="#c9a227" stroke-width="2.5"/>
+  <text x="866.8" y="721" font-size="25" fill="#17304f" font-weight="bold">O5</text>
+  <text x="866.8" y="749" font-size="25" fill="#17304f" font-weight="bold">Autores</text>
+  <text x="866.8" y="777" font-size="21" fill="#555">Arturo</text>
+  <circle cx="866.8" cy="671" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="1053.2" y1="622" x2="1053.2" y2="671" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="966" y="680" width="174.4" height="122" rx="9" fill="#faf4e1" stroke="#c9a227" stroke-width="2.5"/>
+  <text x="1053.2" y="721" font-size="25" fill="#17304f" font-weight="bold">O6 Sagas</text>
+  <text x="1053.2" y="749" font-size="25" fill="#17304f" font-weight="bold">y series</text>
+  <text x="1053.2" y="777" font-size="21" fill="#555">Arturo</text>
+  <circle cx="1053.2" cy="671" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="1239.6" y1="622" x2="1239.6" y2="671" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="1152.4" y="680" width="174.4" height="122" rx="9" fill="#faf4e1" stroke="#c9a227" stroke-width="2.5"/>
+  <text x="1239.6" y="721" font-size="25" fill="#17304f" font-weight="bold">O7</text>
+  <text x="1239.6" y="749" font-size="25" fill="#17304f" font-weight="bold">Portadas</text>
+  <text x="1239.6" y="777" font-size="21" fill="#555">Javier</text>
+  <circle cx="1239.6" cy="671" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="1426" y1="622" x2="1426" y2="671" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="1338.8" y="680" width="174.4" height="122" rx="9" fill="#faf4e1" stroke="#c9a227" stroke-width="2.5"/>
+  <text x="1426" y="721" font-size="25" fill="#17304f" font-weight="bold">O8 Cola</text>
+  <text x="1426" y="749" font-size="25" fill="#17304f" font-weight="bold">de lectura</text>
+  <text x="1426" y="777" font-size="21" fill="#555">Javier</text>
+  <circle cx="1426" cy="671" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="1612.4" y1="622" x2="1612.4" y2="671" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="1525.2" y="680" width="174.4" height="122" rx="9" fill="#faf4e1" stroke="#c9a227" stroke-width="2.5"/>
+  <text x="1612.4" y="721" font-size="25" fill="#17304f" font-weight="bold">O9</text>
+  <text x="1612.4" y="749" font-size="25" fill="#17304f" font-weight="bold">Exportación</text>
+  <text x="1612.4" y="777" font-size="21" fill="#555">Iván</text>
+  <circle cx="1612.4" cy="671" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="1798.8" y1="622" x2="1798.8" y2="671" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="1711.6" y="680" width="174.4" height="122" rx="9" fill="#faf4e1" stroke="#c9a227" stroke-width="2.5"/>
+  <text x="1798.8" y="721" font-size="25" fill="#17304f" font-weight="bold">O10</text>
+  <text x="1798.8" y="749" font-size="25" fill="#17304f" font-weight="bold">Gastos</text>
+  <text x="1798.8" y="777" font-size="21" fill="#555">Iván</text>
+  <circle cx="1798.8" cy="671" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="121.2" y1="802" x2="126" y2="881" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="121.2" y1="802" x2="322" y2="881" stroke="#17304f" stroke-width="2.5"/>
+  <path d="M123.6,841.9 A40,40 0 0 0 158.4,816.6" fill="none" stroke="#17304f" stroke-width="2.5"/>
+  <rect x="34" y="890" width="184" height="70" rx="9" fill="#fff" stroke="#c9a227" stroke-width="2.5"/>
+  <text x="126" y="919" font-size="23" fill="#17304f" font-weight="bold">Por tiempo y</text>
+  <text x="126" y="945" font-size="23" fill="#17304f" font-weight="bold">extensión</text>
+  <rect x="230" y="890" width="184" height="70" rx="9" fill="#fff" stroke="#c9a227" stroke-width="2.5"/>
+  <text x="322" y="932" font-size="23" fill="#17304f" font-weight="bold">Aleatoria</text>
+  <line x1="1612.4" y1="802" x2="1518.4" y2="881" stroke="#17304f" stroke-width="2.5"/>
+  <line x1="1612.4" y1="802" x2="1706.4" y2="881" stroke="#17304f" stroke-width="2.5"/>
+  <path d="M1612.4,802 L1581.8,827.7 A40,40 0 0 0 1643.0,827.7 Z" fill="#17304f"/>
+  <rect x="1432.4" y="890" width="172" height="70" rx="9" fill="#fff" stroke="#c9a227" stroke-width="2.5"/>
+  <text x="1518.4" y="932" font-size="23" fill="#17304f" font-weight="bold">CSV</text>
+  <rect x="1620.4" y="890" width="172" height="70" rx="9" fill="#fff" stroke="#c9a227" stroke-width="2.5"/>
+  <text x="1706.4" y="932" font-size="23" fill="#17304f" font-weight="bold">Markdown</text>
+  <circle cx="126" cy="881" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <circle cx="322" cy="881" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <circle cx="1518.4" cy="881" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <circle cx="1706.4" cy="881" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <circle cx="60" cy="1034" r="9" fill="#17304f" stroke="#17304f" stroke-width="2.5"/>
+  <text x="80" y="1043" font-size="25" fill="#555" text-anchor="start">obligatoria</text>
+  <circle cx="255" cy="1034" r="9" fill="#fff" stroke="#17304f" stroke-width="2.5"/>
+  <text x="275" y="1043" font-size="25" fill="#555" text-anchor="start">opcional</text>
+  <path d="M430,1022 A26,26 0 0 0 482,1022" fill="none" stroke="#17304f" stroke-width="2.5"/>
+  <text x="498" y="1043" font-size="25" fill="#555" text-anchor="start">una y solo una (XOR)</text>
+  <path d="M790,1022 A26,26 0 0 0 842,1022 Z" fill="#17304f"/>
+  <text x="858" y="1043" font-size="25" fill="#555" text-anchor="start">al menos una (OR)</text>
+  <path d="M1115,1034 H1200" fill="none" stroke="#8a6200" stroke-width="3.5" stroke-dasharray="13 8" marker-end="url(#req)"/>
+  <text x="1216" y="1043" font-size="25" fill="#555" text-anchor="start">restricción «requiere»</text>
+</svg>
