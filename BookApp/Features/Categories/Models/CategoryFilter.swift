@@ -1,3 +1,4 @@
+#if Categorias
 import Foundation
 
 /// F3 Categorías: el filtro de la biblioteca. Es lógica pura, sin interfaz, para poder
@@ -17,3 +18,4 @@ enum CategoryFilter {
         return books.filter { ids.contains($0.id) }
     }
 }
+#endif

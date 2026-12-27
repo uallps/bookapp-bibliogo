@@ -1,10 +1,9 @@
+#if Valoraciones
 import Foundation
 
 /// F4 Valoraciones y reseñas: puntuación de 1 a 5 estrellas y reseña personal.
 /// Va aparte de Book y se enlaza por `bookID`, así el Core no depende de F4.
-/// El tipo se compila siempre; lo que depende del trait Valoraciones es dónde se guarda
-/// y dónde se muestra, siguiendo el mismo patrón que ReadingProgress y BookNote.
-struct BookReview: Identifiable, Codable {
+struct BookReview: Identifiable, Codable, Equatable {
     var id: UUID
     var bookID: UUID
     /// Nombre de quien escribe la valoración (otro usuario o el propio usuario).
@@ -37,3 +36,15 @@ struct BookReview: Identifiable, Codable {
     }
 }
 
+extension [BookReview] {
+    /// Modifica una valoración propia: la puntuación, la reseña y el nombre. Conserva su id
+    /// y su fecha. Las de otros lectores no se pueden modificar.
+    mutating func edit(id: UUID, userName: String, rating: Int, comment: String) {
+        guard let index = firstIndex(where: { $0.id == id }), self[index].isUserReview else { return }
+        let review = self[index]
+        // Se crea con el init, que mantiene la puntuación entre 1 y 5.
+        self[index] = BookReview(id: review.id, bookID: review.bookID, userName: userName,
+                                 rating: rating, comment: comment, date: review.date, isUserReview: true)
+    }
+}
+#endif

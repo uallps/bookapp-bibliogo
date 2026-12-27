@@ -2,18 +2,26 @@ import SwiftUI
 
 @main
 struct BookApp: App {
-    /// Una sola configuración para toda la app: la comparten Biblioteca y Ajustes.
-    @State private var config = AppConfig()
-    @State private var viewModel = BookListViewModel()
+    /// Una sola configuración para toda la app: la comparten Biblioteca, Ajustes y los plugins.
+    @State private var config: AppConfig
+    @State private var viewModel: BookListViewModel
     @State private var selection: String? = "biblioteca"
-    /// F3 Categorías: plugin común, se crea y se registra siempre (sin trait).
-    @State private var categories: CategoryPlugin
 
-    /// Los plugins se crean y se registran una sola vez, al arrancar la app.
+    /// Los plugins los crea el registro una sola vez, al arrancar la app. La app no nombra
+    /// ninguno: le pasa al registro el manifiesto del producto (PluginManifest).
+    /// Un producto mal configurado (un plugin sin los que requiere) no arranca.
     init() {
-        let categories = CategoryPlugin()
-        PluginRegistry.shared.register(categories)
-        _categories = State(wrappedValue: categories)
+        let config = AppConfig()
+        // La biblioteca: los plugins que necesitan los libros (o cambiarlos) la reciben en su contexto.
+        // Los libros se guardan en el almacenamiento elegido en Ajustes (XOR: JSON o SwiftData).
+        let viewModel = BookListViewModel(storageProvider: config.storageType.makeProvider())
+        do {
+            try PluginRegistry.shared.load(PluginManifest.plugins, config: config, library: viewModel)
+        } catch {
+            fatalError("Producto no válido: \(error)")
+        }
+        _config = State(wrappedValue: config)
+        _viewModel = State(wrappedValue: viewModel)
     }
 
     var body: some Scene {
@@ -22,17 +30,20 @@ struct BookApp: App {
             TabView {
                 BookListView(viewModel: viewModel)
                     .tabItem { Label("Biblioteca", systemImage: "books.vertical.fill") }
-                NavigationStack {
-                    StatisticsView(statistics: viewModel.statistics)
+                // Las pantallas propias de los plugins activos.
+                ForEach(PluginRegistry.shared.screens()) { screen in
+                    NavigationStack {
+                        screen.view
+                    }
+                    .tabItem { Label(screen.title, systemImage: screen.systemImage) }
                 }
-                .tabItem { Label("Hábitos", systemImage: "leaf.fill") }
                 NavigationStack {
                     SettingsView()
                 }
                 .tabItem { Label("Ajustes", systemImage: "slider.horizontal.3") }
             }
             .environment(config)
-            .environment(categories)
+            .environment(viewModel)
             .tint(Color.bookAccent)
 #elseif os(macOS)
             NavigationSplitView {
@@ -62,8 +73,11 @@ struct BookApp: App {
                         NavigationLink(value: "biblioteca") {
                             Label("Biblioteca", systemImage: "books.vertical.fill")
                         }
-                        NavigationLink(value: "estadisticas") {
-                            Label("Hábitos", systemImage: "leaf.fill")
+                        // Las pantallas propias de los plugins activos.
+                        ForEach(PluginRegistry.shared.screens()) { screen in
+                            NavigationLink(value: screen.tag) {
+                                Label(screen.title, systemImage: screen.systemImage)
+                            }
                         }
                         NavigationLink(value: "ajustes") {
                             Label("Ajustes", systemImage: "slider.horizontal.3")
@@ -75,20 +89,22 @@ struct BookApp: App {
                 switch selection {
                 case "biblioteca":
                     BookListView(viewModel: viewModel)
-                case "estadisticas":
-                    NavigationStack {
-                        StatisticsView(statistics: viewModel.statistics)
-                    }
                 case "ajustes":
                     NavigationStack {
                         SettingsView()
                     }
                 default:
-                    BookListView(viewModel: viewModel)
+                    if let screen = PluginRegistry.shared.screen(tag: selection) {
+                        NavigationStack {
+                            screen.view
+                        }
+                    } else {
+                        BookListView(viewModel: viewModel)
+                    }
                 }
             }
             .environment(config)
-            .environment(categories)
+            .environment(viewModel)
             .tint(Color.bookAccent)
 #else
             NavigationSplitView {
@@ -96,8 +112,11 @@ struct BookApp: App {
                     NavigationLink(value: "biblioteca") {
                         Label("Biblioteca", systemImage: "books.vertical")
                     }
-                    NavigationLink(value: "estadisticas") {
-                        Label("Estadísticas", systemImage: "checklist")
+                    // Las pantallas propias de los plugins activos.
+                    ForEach(PluginRegistry.shared.screens()) { screen in
+                        NavigationLink(value: screen.tag) {
+                            Label(screen.title, systemImage: screen.systemImage)
+                        }
                     }
                     NavigationLink(value: "ajustes") {
                         Label("Ajustes", systemImage: "gearshape")
@@ -107,18 +126,20 @@ struct BookApp: App {
                 switch selection {
                 case "biblioteca":
                     BookListView(viewModel: viewModel)
-                case "estadisticas":
-                    NavigationStack {
-                        StatisticsView(statistics: viewModel.statistics)
-                    }
                 case "ajustes":
                     SettingsView()
                 default:
-                    Text("Elige una opción")
+                    if let screen = PluginRegistry.shared.screen(tag: selection) {
+                        NavigationStack {
+                            screen.view
+                        }
+                    } else {
+                        Text("Elige una opción")
+                    }
                 }
             }
             .environment(config)
-            .environment(categories)
+            .environment(viewModel)
 #endif
         }
 #if os(macOS)

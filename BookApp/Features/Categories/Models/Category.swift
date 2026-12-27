@@ -1,3 +1,4 @@
+#if Categorias
 import Foundation
 
 /// F3 Categorías: una categoría con la que clasificar libros (Novela, Ensayo...).
@@ -6,3 +7,4 @@ struct Category: Identifiable, Codable, Hashable {
     var id = UUID()
     var name: String
 }
+#endif

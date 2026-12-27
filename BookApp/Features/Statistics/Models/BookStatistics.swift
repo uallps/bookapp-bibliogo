@@ -1,3 +1,4 @@
+#if Estadisticas
 import Foundation
 
 /// F5 Estadísticas: cálculo de métricas sobre la colección de libros.
@@ -40,3 +41,4 @@ struct BookStatistics {
         percentage(for: .terminado)
     }
 }
+#endif

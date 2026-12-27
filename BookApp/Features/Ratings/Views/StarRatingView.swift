@@ -1,3 +1,4 @@
+#if Valoraciones
 import SwiftUI
 
 /// Vista interactiva para seleccionar una puntuación de 1 a 5 estrellas.
@@ -36,4 +37,4 @@ struct StaticStarRatingView: View {
         }
     }
 }
-
+#endif

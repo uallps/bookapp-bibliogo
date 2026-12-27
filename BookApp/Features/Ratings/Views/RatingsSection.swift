@@ -1,7 +1,9 @@
+#if Valoraciones
 import SwiftUI
 
 /// F4 Valoraciones y reseñas: sección del detalle que muestra las valoraciones
-/// de otros usuarios y permite al usuario añadir la suya propia.
+/// de otros usuarios y permite al usuario añadir la suya, modificarla y borrarla.
+/// El mismo formulario sirve para añadir y para modificar.
 struct RatingsSection: View {
     @Binding var reviews: [BookReview]
     let bookID: UUID
@@ -9,6 +11,8 @@ struct RatingsSection: View {
     @State private var newRating: Int = 5
     @State private var newUserName: String = ""
     @State private var newComment: String = ""
+    /// La valoración propia que se está modificando; nil si el formulario añade una nueva.
+    @State private var editingID: UUID?
 
 #if !canImport(SwiftOpenUI)
     @Environment(\.colorScheme) private var colorScheme
@@ -51,9 +55,9 @@ struct RatingsSection: View {
             if !reviews.isEmpty {
                 VStack(spacing: 10) {
                     ForEach(reviews) { review in
-                        AppleReviewCard(review: review) {
+                        AppleReviewCard(review: review, onEdit: { startEditing(review) }) {
                             withAnimation(.easeInOut(duration: 0.18)) {
-                                reviews.removeAll { $0.id == review.id }
+                                delete(review)
                             }
                         }
                     }
@@ -91,7 +95,7 @@ struct RatingsSection: View {
 
     private var appleNewReviewComposer: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Añadir tu valoración")
+            Text(formTitle)
                 .font(.system(.subheadline, design: .serif).bold())
 
             HStack {
@@ -123,10 +127,10 @@ struct RatingsSection: View {
                         .fill(Color.bookCard(for: colorScheme))
                 )
 
-            Button(action: addReview) {
+            Button(action: submit) {
                 HStack(spacing: 8) {
                     Image(systemName: "star.bubble.fill")
-                    Text("Publicar valoración")
+                    Text(submitTitle)
                         .font(.subheadline.weight(.semibold))
                 }
                 .foregroundColor(.white)
@@ -138,6 +142,14 @@ struct RatingsSection: View {
                 )
             }
             .buttonStyle(.plain)
+
+            if editingID != nil {
+                Button("Cancelar", action: resetForm)
+                    .buttonStyle(.plain)
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity)
+            }
         }
         .padding(14)
         .background(
@@ -156,10 +168,14 @@ struct RatingsSection: View {
                     .bookCaption()
             }
 
-            ForEach($reviews) { $review in
-                ReviewRowView(review: review)
+            // Sin $reviews: la fila solo lee, y un cierre dentro de `{ $review in` hace fallar
+            // al compilador de Swift 6.3.3 en Windows.
+            ForEach(reviews) { review in
+                ReviewRowView(review: review, onEdit: { startEditing(review) })
             }
             .onDelete { offsets in
+                // Si se borra la que se estaba modificando, el formulario vuelve a añadir.
+                if offsets.contains(where: { reviews[$0].id == editingID }) { resetForm() }
                 reviews.remove(atOffsets: offsets)
             }
 
@@ -199,7 +215,7 @@ struct RatingsSection: View {
 
     private var newReviewForm: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Añadir tu valoración")
+            Text(formTitle)
                 .font(.subheadline)
                 .bold()
 
@@ -219,8 +235,11 @@ struct RatingsSection: View {
             TextField("Escribe tu opinión o reseña…", text: $newComment)
 #endif
 
-            Button(action: addReview) {
-                Label("Publicar valoración", systemImage: "star.bubble")
+            Button(action: submit) {
+                Label(submitTitle, systemImage: "star.bubble")
+            }
+            if editingID != nil {
+                Button("Cancelar", action: resetForm)
             }
         }
         .padding(.vertical, 4)
@@ -228,28 +247,56 @@ struct RatingsSection: View {
 
     // MARK: - Acciones
 
-    private func addReview() {
-        let trimmedName = newUserName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let name = trimmedName.isEmpty ? "Tú" : trimmedName
-        let newReview = BookReview(
-            bookID: bookID,
-            userName: name,
-            rating: newRating,
-            comment: newComment.trimmingCharacters(in: .whitespacesAndNewlines),
-            date: Date(),
-            isUserReview: true
-        )
-        reviews.append(newReview)
+    private var formTitle: String {
+        editingID == nil ? "Añadir tu valoración" : "Modificar tu valoración"
+    }
 
-        // Limpiar formulario
+    private var submitTitle: String {
+        editingID == nil ? "Publicar valoración" : "Guardar cambios"
+    }
+
+    /// Añade la valoración del formulario o, si se estaba modificando una, guarda los cambios.
+    private func submit() {
+        let trimmedName = newUserName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = trimmedName.isEmpty ? Self.defaultUserName : trimmedName
+        let comment = newComment.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let editingID {
+            reviews.edit(id: editingID, userName: name, rating: newRating, comment: comment)
+        } else {
+            reviews.append(BookReview(bookID: bookID, userName: name, rating: newRating,
+                                      comment: comment, isUserReview: true))
+        }
+        resetForm()
+    }
+
+    /// Pasa una valoración propia al formulario para modificarla.
+    private func startEditing(_ review: BookReview) {
+        editingID = review.id
+        newRating = review.rating
+        newUserName = review.userName == Self.defaultUserName ? "" : review.userName
+        newComment = review.comment
+    }
+
+    private func delete(_ review: BookReview) {
+        if review.id == editingID { resetForm() }
+        reviews.removeAll { $0.id == review.id }
+    }
+
+    /// Deja el formulario listo para añadir otra valoración.
+    private func resetForm() {
+        editingID = nil
         newComment = ""
         newRating = 5
     }
+
+    /// El nombre con el que se guarda una valoración propia sin nombre.
+    private static let defaultUserName = "Tú"
 }
 
 #if !canImport(SwiftOpenUI)
 private struct AppleReviewCard: View {
     let review: BookReview
+    let onEdit: () -> Void
     let onDelete: () -> Void
     @Environment(\.colorScheme) private var colorScheme
 
@@ -288,12 +335,22 @@ private struct AppleReviewCard: View {
                         .font(.caption2)
                         .foregroundColor(.secondary)
                     if review.isUserReview {
-                        Button(action: onDelete) {
-                            Image(systemName: "trash")
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
+                        HStack(spacing: 10) {
+                            Button(action: onEdit) {
+                                Image(systemName: "pencil")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Modificar valoración")
+                            Button(action: onDelete) {
+                                Image(systemName: "trash")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Borrar valoración")
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -324,6 +381,7 @@ private struct AppleReviewCard: View {
 /// Fila que muestra una valoración individual (SwiftOpenUI).
 private struct ReviewRowView: View {
     let review: BookReview
+    let onEdit: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -350,6 +408,10 @@ private struct ReviewRowView: View {
                     .font(.body)
                     .padding(.top, 2)
             }
+
+            if review.isUserReview {
+                Button("Modificar", action: onEdit)
+            }
         }
         .padding(.vertical, 4)
     }
@@ -361,3 +423,4 @@ private struct ReviewRowView: View {
         return formatter.string(from: date)
     }
 }
+#endif

@@ -4,11 +4,6 @@ struct BookListView: View {
     var viewModel = BookListViewModel()
     /// La configuración la crea la app y llega por el entorno: es la misma que edita Ajustes.
     @Environment(AppConfig.self) private var config
-    /// F3 Categorías: el plugin llega por el entorno.
-    @Environment(CategoryPlugin.self) private var categoryPlugin
-    /// F3 Categorías: categoría elegida en el filtro (CategoryFilter.all o un uuidString).
-    /// Es estado de la pantalla, no se guarda.
-    @State private var categoryFilter = CategoryFilter.all
 
 #if !canImport(SwiftOpenUI)
     @Environment(\.colorScheme) private var colorScheme
@@ -48,11 +43,9 @@ struct BookListView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             filterPills
 
-                            if config.showCategories, !categoryPlugin.categories.isEmpty {
-                                CategoryFilterView(
-                                    categories: categoryPlugin.categories,
-                                    selection: $categoryFilter
-                                )
+                            // Lo que añaden los plugins encima de la lista (filtros, avisos...).
+                            ForEach(PluginRegistry.shared.libraryViews()) { pluginView in
+                                pluginView.view
                             }
                         }
 
@@ -62,9 +55,6 @@ struct BookListView: View {
 
                         collectionSection
 
-                        if let quote = recentQuote {
-                            recentQuoteCard(quote: quote)
-                        }
                     }
                     .padding(.horizontal, horizontalPadding)
                     .padding(.top, 12)
@@ -240,14 +230,9 @@ struct BookListView: View {
     }
 
     private func heroReadingCard(book: Book) -> some View {
-        let bookProgress = progress(for: book)
-        let avg = viewModel.averageRating(for: book.id)
-        let revCount = viewModel.reviews(for: book.id).count
-        let cats = categoryText(for: book)
-
-        return VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 16) {
-                BookCoverView(title: book.title, author: book.author, width: 78, height: 112)
+                BookCoverView(bookID: book.id, title: book.title, author: book.author, width: 78, height: 112)
 
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
@@ -272,61 +257,9 @@ struct BookListView: View {
                             .foregroundColor(.secondary)
                     }
 
-                    HStack(spacing: 6) {
-                        if config.showRatings, let avg, revCount > 0 {
-                            HStack(spacing: 4) {
-                                Image(systemName: "star.fill")
-                                    .font(.caption2)
-                                    .foregroundColor(.bookStar)
-                                Text(String(format: "%.1f", avg))
-                                    .font(.caption.weight(.bold))
-                                    .foregroundColor(.bookStar)
-                                Text("(\(revCount))")
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary)
-                            }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(
-                                Capsule().fill(Color.bookStarSurface(for: colorScheme))
-                            )
-                        }
-
-                        if let cats {
-                            HStack(spacing: 4) {
-                                Image(systemName: Category.systemImage)
-                                    .font(.system(size: 9))
-                                Text(cats)
-                                    .font(.caption2.weight(.medium))
-                                    .lineLimit(1)
-                            }
-                            .foregroundColor(Color.bookSageForeground(for: colorScheme))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(
-                                Capsule().fill(Color.bookSageSurface(for: colorScheme))
-                            )
-                        }
-                    }
-                    .padding(.top, 2)
-                }
-            }
-
-            if config.showProgress, let bookProgress, bookProgress.totalPages > 0 {
-                VStack(alignment: .leading, spacing: 6) {
-                    BiblioProgressBar(
-                        progress: Double(bookProgress.percentage) / 100.0,
-                        color: Color.bookAccentAdaptive(for: colorScheme),
-                        height: 7
-                    )
-                    HStack {
-                        Text("\(bookProgress.percentage)% completado")
-                            .font(.caption.weight(.semibold))
-                            .foregroundColor(.primary)
-                        Spacer()
-                        Text("Pág. \(bookProgress.currentPage) de \(bookProgress.totalPages)")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                    // Lo que añaden los plugins a la fila de este libro.
+                    ForEach(PluginRegistry.shared.bookRowViews(for: book)) { pluginView in
+                        pluginView.view
                     }
                 }
             }
@@ -334,7 +267,7 @@ struct BookListView: View {
             HStack(spacing: 10) {
                 NavigationLink(destination: bookDetailDestination(for: book)) {
                     HStack(spacing: 8) {
-                        Image(systemName: "book.open.fill")
+                        Image(systemName: "book.fill")
                             .font(.subheadline)
                         Text("Abrir lectura")
                             .font(.subheadline.weight(.semibold))
@@ -429,33 +362,23 @@ struct BookListView: View {
     }
 
     private func bookDetailDestination(for book: Book) -> BookDetailView {
-        BookDetailView(
-            book: binding(for: book),
-            progress: progressBinding(for: book),
-            notes: notesBinding(for: book),
-            reviews: reviewsBinding(for: book),
-            categories: categoriesSection(for: book)
-        )
+        BookDetailView(book: binding(for: book))
     }
 #endif
 
     private var openUILibraryBody: some View {
         NavigationStack {
             List {
-                if config.showCategories, !categoryPlugin.categories.isEmpty {
-                    CategoryFilterView(categories: categoryPlugin.categories, selection: $categoryFilter)
+                // Lo que añaden los plugins encima de la lista (filtros, avisos...).
+                ForEach(PluginRegistry.shared.libraryViews()) { pluginView in
+                    pluginView.view
                 }
                 ForEach(visibleBooks) { book in
                     bookRow(book: book)
                 }
                 if visibleBooks.isEmpty, !viewModel.books.isEmpty {
-                    Text("No hay libros en esta categoría")
+                    Text("No hay libros con este filtro")
                         .bookCaption()
-                }
-                if let quote = recentQuote {
-                    Section {
-                        recentQuoteCard(quote: quote)
-                    }
                 }
             }
             .toolbar {
@@ -469,23 +392,11 @@ struct BookListView: View {
 
     /// Una fila: enlace al detalle del libro, con menú contextual para borrarlo.
     private func bookRow(book: Book) -> some View {
-        NavigationLink(destination: BookDetailView(
-            book: binding(for: book),
-            progress: progressBinding(for: book),
-            notes: notesBinding(for: book),
-            reviews: reviewsBinding(for: book),
-            categories: categoriesSection(for: book)
-        )) {
+        NavigationLink(destination: BookDetailView(book: binding(for: book))) {
             BookRowView(
                 book: book,
-                progress: progress(for: book),
-                averageRating: viewModel.averageRating(for: book.id),
-                reviewsCount: viewModel.reviews(for: book.id).count,
                 showAuthors: config.showAuthors,
-                showProgress: config.showProgress,
-                showRatings: config.showRatings,
-                advanceStatus: { viewModel.advanceStatus(id: book.id) },
-                categoryText: categoryText(for: book)
+                advanceStatus: { viewModel.advanceStatus(id: book.id) }
             )
             .contextMenu {
                 Button("Eliminar libro") {
@@ -507,153 +418,16 @@ struct BookListView: View {
         )
     }
 
-    /// F1 Progreso del libro, si ya tiene.
-    private func progress(for book: Book) -> ReadingProgress? {
-        return viewModel.progress(for: book.id)
-    }
-
-    /// Enlace al progreso del libro para el detalle. Si aún no tiene, empieza en 0 páginas.
-    private func progressBinding(for book: Book) -> Binding<ReadingProgress>? {
-        return Binding(
-            get: { viewModel.progress(for: book.id) ?? ReadingProgress(bookID: book.id, totalPages: 0, currentPage: 0) },
-            set: { viewModel.updateProgress($0) }
-        )
-    }
-
-    /// F2 Notas y citas: enlace a las notas del libro.
-    private func notesBinding(for book: Book) -> Binding<[BookNote]> {
-        Binding(
-            get: { viewModel.notes(for: book.id) },
-            set: { viewModel.updateNotes($0, for: book.id) }
-        )
-    }
-
-    /// F4 Valoraciones y reseñas: enlace a las valoraciones del libro.
-    private func reviewsBinding(for book: Book) -> Binding<[BookReview]> {
-        Binding(
-            get: { viewModel.reviews(for: book.id) },
-            set: { viewModel.updateReviews($0, for: book.id) }
-        )
-    }
-
-    /// F3 Categorías: los libros que se ven. Con las categorías ocultas en Ajustes se ven
-    /// todos, para que un filtro olvidado no esconda libros.
+    /// Los libros que se ven: los que dejan pasar los filtros de los plugins activos.
+    /// Un plugin apagado no filtra, para que un filtro olvidado no esconda libros.
     private var visibleBooks: [Book] {
-        guard config.showCategories else { return viewModel.books }
-        return categoryPlugin.filteredBooks(viewModel.books, selection: categoryFilter)
+        PluginRegistry.shared.filteredBooks(viewModel.books)
     }
+}
 
-    /// F3 Categorías: texto de la fila, por ejemplo "Novela · Clásicos". nil si no tiene.
-    private func categoryText(for book: Book) -> String? {
-        let names = categoryPlugin.categories(for: book.id).map(\.name)
-        guard config.showCategories, !names.isEmpty else { return nil }
-        return names.joined(separator: " · ")
-    }
-
-    /// F3 Categorías: la sección del detalle, con sus Binding al plugin.
-    private func categoriesSection(for book: Book) -> CategoriesSection {
-        // Los Binding se usan más tarde (al pulsar): guardan el plugin, no la propiedad del entorno.
-        let plugin = categoryPlugin
-        return CategoriesSection(
-            allCategories: Binding(
-                get: { plugin.categories },
-                set: { _ in } // la lista de categorías solo cambia con onCreate y onDelete
-            ),
-            selected: Binding(
-                get: { plugin.categoryIDs(for: book.id) },
-                set: { plugin.updateCategories($0, for: book.id) }
-            ),
-            onCreate: { name in
-                if let id = plugin.addCategory(named: name) {
-                    plugin.setCategory(id, selected: true, for: book.id)
-                }
-            },
-            onDelete: { plugin.removeCategory(id: $0) }
-        )
-    }
-
-    /// F2 Cita más reciente para la tarjeta destacada inferior (prototipo BiblioGo).
-    private var recentQuote: BookNote? {
-        viewModel.notes
-            .filter { $0.kind == .quote && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-            .max { $0.createdAt <= $1.createdAt }
-    }
-
-    private func recentQuoteCard(quote: BookNote) -> some View {
-#if !canImport(SwiftOpenUI)
-        HStack(alignment: .top, spacing: 14) {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(Color.bookAccentAdaptive(for: colorScheme))
-                .frame(width: 3.5)
-
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    Image(systemName: "quote.opening")
-                        .font(.caption2)
-                        .foregroundColor(Color.bookAccentAdaptive(for: colorScheme))
-                    Text("CITA GUARDADA RECIENTEMENTE")
-                        .font(.caption2.weight(.bold))
-                        .tracking(1.1)
-                        .foregroundColor(Color.bookAccentAdaptive(for: colorScheme))
-                }
-
-                Text("“\(quote.text)”")
-                    .font(.system(.body, design: .serif))
-                    .italic()
-                    .foregroundColor(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if let bookTitle = viewModel.book(id: quote.bookID)?.title {
-                    HStack {
-                        Text(bookTitle)
-                            .font(.caption.weight(.semibold))
-                            .foregroundColor(.secondary)
-                        Spacer()
-                        if let page = quote.page {
-                            Text("Pág. \(page)")
-                                .font(.caption2.weight(.medium))
-                                .foregroundColor(Color.bookSageForeground(for: colorScheme))
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(Capsule().fill(Color.bookSageSurface(for: colorScheme)))
-                        }
-                    }
-                }
-            }
-        }
-        .biblioCard(scheme: colorScheme, cornerRadius: 18, padding: 18)
-#else
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "quote.opening")
-                    .font(.caption)
-                    .foregroundColor(Color.bookAccent)
-                Text("CITA GUARDADA RECIENTEMENTE")
-                    .font(.caption)
-                    .bold()
-                    .foregroundColor(Color.bookAccent)
-            }
-
-            Text("“\(quote.text)”")
-                .font(.subheadline)
-                .foregroundColor(.primary)
-                .padding(.vertical, 2)
-
-            if let bookTitle = viewModel.book(id: quote.bookID)?.title {
-                HStack {
-                    Text(bookTitle)
-                        .font(.caption)
-                        .bold()
-                        .foregroundColor(.secondary)
-                    Spacer()
-                    if let page = quote.page {
-                        Text("Pág. \(page)")
-                            .bookCaption()
-                    }
-                }
-            }
-        }
-        .padding(.vertical, 4)
-#endif
-    }
+// Vista previa: Xcode la dibuja en el lienzo sin ejecutar la app. Usa libros en memoria,
+// un registro vacío (sin plugins) y una configuración propia: no toca books.json.
+#Preview {
+    BookListView(viewModel: BookListViewModel(storageProvider: MockStorageProvider(), registry: PluginRegistry()))
+        .environment(AppConfig())
 }

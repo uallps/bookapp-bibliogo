@@ -130,44 +130,11 @@ extension ReadingStatus {
     }
 }
 
-extension ReadingProgress {
-    /// Color del progreso: verde al terminar.
-    var color: Color {
-        percentage >= 100 ? Color(red: 0.20, green: 0.52, blue: 0.34) : Color.bookAccent
-    }
-}
-
-extension NoteKind {
-    /// Icono que identifica visualmente el tipo de anotación.
-    var systemImage: String {
-        switch self {
-        case .note:  return "note.text"
-        case .quote: return "quote.opening"
-        }
-    }
-
-    /// Color distintivo para notas y citas (paleta BiblioGo).
-    var color: Color {
-        switch self {
-        case .note:  return Color.bookAccent
-        case .quote: return Color(red: 0.48, green: 0.34, blue: 0.46)
-        }
-    }
-}
-
-extension Category {
-    /// F3: icono de las categorías en la fila.
-    static let systemImage = "tag"
-    /// F3: icono del botón para crear una categoría.
-    static let addSystemImage = "plus.circle"
-    /// F3: color de las categorías en la fila (armonizado con la paleta BiblioGo).
-    static let color = Color(red: 0.16, green: 0.44, blue: 0.44)
-}
-
 #if !canImport(SwiftOpenUI)
 /// Portada artesanal generada determinísticamente a partir del título del libro.
 /// Aporta riqueza visual estilo editorial sin necesidad de imágenes externas.
 struct BookCoverView: View {
+    var bookID: UUID? = nil
     let title: String
     let author: String?
     var width: CGFloat = 54
@@ -201,6 +168,24 @@ struct BookCoverView: View {
     }
 
     var body: some View {
+        ZStack {
+            generatedCoverContent
+            if let bookID {
+                ForEach(PluginRegistry.shared.bookCoverViews(for: bookID, width: width, height: height)) { pluginView in
+                    pluginView.view
+                }
+            }
+        }
+        .frame(width: width, height: height)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(Color.black.opacity(0.08), lineWidth: 0.75)
+            )
+            .shadow(color: Color.black.opacity(0.10), radius: 5, x: 0, y: 3)
+    }
+
+    private var generatedCoverContent: some View {
         ZStack(alignment: .leading) {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(
@@ -238,13 +223,6 @@ struct BookCoverView: View {
             .frame(maxWidth: .infinity)
             .padding(.leading, 4)
         }
-        .frame(width: width, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .stroke(Color.black.opacity(0.08), lineWidth: 0.75)
-        )
-        .shadow(color: Color.black.opacity(0.10), radius: 5, x: 0, y: 3)
     }
 }
 

@@ -2,16 +2,10 @@ import SwiftUI
 
 /// Detalle de un libro. Recibe un enlace (@Binding) al libro de la lista:
 /// lo que se edita aquí cambia el libro del ViewModel, sin copias.
+/// Debajo, lo que añadan los plugins para este libro (páginas, notas, valoraciones...):
+/// el detalle no sabe cuáles son.
 struct BookDetailView: View {
     @Binding var book: Book
-    /// F1 Progreso del libro.
-    let progress: Binding<ReadingProgress>?
-    /// F2 Notas y citas: notas de este libro.
-    @Binding var notes: [BookNote]
-    /// F4 Valoraciones y reseñas: valoraciones de este libro.
-    @Binding var reviews: [BookReview]
-    /// F3 Categorías: la sección ya preparada por la lista. nil si no se muestra.
-    var categories: CategoriesSection? = nil
 
 #if !canImport(SwiftOpenUI)
     @Environment(\.colorScheme) private var colorScheme
@@ -36,14 +30,10 @@ struct BookDetailView: View {
                     heroHeaderCard
                     bookInfoCard
 
-                    if let progress {
-                        ProgressSection(progress: progress)
+                    // Lo que añaden los plugins.
+                    ForEach(PluginRegistry.shared.bookDetailViews(for: book)) { pluginView in
+                        pluginView.view
                     }
-                    if let categories {
-                        categories
-                    }
-                    NotesSection(notes: $notes, bookID: book.id)
-                    RatingsSection(reviews: $reviews, bookID: book.id)
                 }
                 .padding(.horizontal, horizontalPadding)
                 .padding(.vertical, 18)
@@ -65,16 +55,10 @@ struct BookDetailView: View {
 #endif
     }
 
-    private var averageRating: Double? {
-        guard !reviews.isEmpty else { return nil }
-        let total = reviews.reduce(0) { $0 + $1.rating }
-        return Double(total) / Double(reviews.count)
-    }
-
     private var heroHeaderCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 16) {
-                BookCoverView(title: book.title, author: book.author, width: 84, height: 122)
+                BookCoverView(bookID: book.id, title: book.title, author: book.author, width: 84, height: 122)
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(book.title.isEmpty ? "Sin título" : book.title)
@@ -92,27 +76,8 @@ struct BookDetailView: View {
                             .foregroundColor(.secondary.opacity(0.7))
                             .italic()
                     }
-
-                    if let avg = averageRating {
-                        HStack(spacing: 5) {
-                            Image(systemName: "star.fill")
-                                .font(.caption)
-                                .foregroundColor(.bookStar)
-                            Text(String(format: "%.1f", avg))
-                                .font(.subheadline.weight(.bold))
-                                .foregroundColor(.bookStar)
-                            Text("· \(reviews.count) \(reviews.count == 1 ? "reseña" : "reseñas")")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(
-                            Capsule().fill(Color.bookStarSurface(for: colorScheme))
-                        )
-                        .padding(.top, 2)
-                    }
                 }
+
                 Spacer(minLength: 0)
             }
 
@@ -197,13 +162,9 @@ struct BookDetailView: View {
                     Text(ReadingStatus.terminado.rawValue).tag(ReadingStatus.terminado)
                 }
             }
-            if let progress {
-                ProgressSection(progress: progress)
-            }
-            NotesSection(notes: $notes, bookID: book.id)
-            RatingsSection(reviews: $reviews, bookID: book.id)
-            if let categories {
-                categories
+            // Lo que añaden los plugins.
+            ForEach(PluginRegistry.shared.bookDetailViews(for: book)) { pluginView in
+                pluginView.view
             }
         }
         .navigationTitle(book.title)

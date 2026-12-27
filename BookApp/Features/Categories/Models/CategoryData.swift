@@ -1,9 +1,10 @@
+#if Categorias
 import Foundation
 
 /// F3 Categorías: todo lo que guarda el plugin, las categorías y sus enlaces con los libros.
 /// Se guarda entero en un solo fichero, categories.json, para que nunca haya un enlace
 /// guardado sin su categoría.
-struct CategoryData: Codable {
+struct CategoryData: Codable, Equatable {
     var categories: [Category] = []
     var links: [BookCategory] = []
 
@@ -26,3 +27,4 @@ struct CategoryData: Codable {
         Set(links.filter { $0.categoryID == categoryID }.map(\.bookID))
     }
 }
+#endif

@@ -1,11 +1,14 @@
 import SwiftUI
 
 /// Pantalla de Ajustes: activa o desactiva las características en ejecución.
+/// Debajo de los ajustes del núcleo van los de los plugins, sin saber de quién son.
 struct SettingsView: View {
     @Environment(AppConfig.self) private var config
 
 #if !canImport(SwiftOpenUI)
     @Environment(\.colorScheme) private var colorScheme
+    /// La biblioteca, para cambiar dónde se guardan los libros (XOR de persistencia).
+    @Environment(BookListViewModel.self) private var library
 #endif
 
     var body: some View {
@@ -46,38 +49,22 @@ struct SettingsView: View {
                     }
 
                     VStack(spacing: 0) {
-                        settingToggleRow(
+                        FeatureToggle(
                             title: "Mostrar autores",
                             subtitle: "Ver el nombre del autor debajo del título",
-                            icon: "person.text.rectangle",
+                            systemImage: "person.text.rectangle",
                             isOn: $config.showAuthors
                         )
 
-                        Divider().padding(.leading, 48)
-                        settingToggleRow(
-                            title: "Mostrar progreso de lectura",
-                            subtitle: "Mostrar barra de avance y páginas leídas",
-                            icon: "book.pages",
-                            isOn: $config.showProgress
-                        )
-
-                        Divider().padding(.leading, 48)
-                        settingToggleRow(
-                            title: "Mostrar valoraciones",
-                            subtitle: "Ver estrellas y nota media en cada libro",
-                            icon: "star.fill",
-                            isOn: $config.showRatings
-                        )
-
-                        Divider().padding(.leading, 48)
-                        settingToggleRow(
-                            title: "Mostrar categorías",
-                            subtitle: "Filtrar y mostrar etiquetas de género en la biblioteca",
-                            icon: Category.systemImage,
-                            isOn: $config.showCategories
-                        )
+                        // Los ajustes de los plugins, también de los apagados.
+                        ForEach(PluginRegistry.shared.settingsViews()) { pluginView in
+                            Divider().padding(.leading, 48)
+                            pluginView.view
+                        }
                     }
                     .biblioCard(scheme: colorScheme, cornerRadius: 18, padding: 16)
+
+                    storageCard
 
                     HStack(spacing: 12) {
                         ZStack {
@@ -119,31 +106,34 @@ struct SettingsView: View {
 #endif
     }
 
-    private func settingToggleRow(title: String, subtitle: String, icon: String, isOn: Binding<Bool>) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.subheadline)
+    /// Persistencia (XOR): dónde se guardan los libros. Solo en Apple hay dónde elegir;
+    /// en Linux y Windows los libros van siempre en JSON. Al cambiar, la biblioteca carga
+    /// los libros de ese almacenamiento.
+    private var storageCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Almacenamiento", systemImage: "externaldrive")
+                .font(.caption.weight(.bold))
                 .foregroundColor(Color.bookAccentAdaptive(for: colorScheme))
-                .frame(width: 34, height: 34)
-                .background(
-                    Circle().fill(Color.bookSageSurface(for: colorScheme))
-                )
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+            Picker("Guardar los libros en", selection: Binding(
+                get: { config.storageType },
+                set: { type in
+                    config.storageType = type
+                    let library = library
+                    Task { await library.useStorage(type.makeProvider()) }
+                }
+            )) {
+                ForEach(StorageType.allCases) { type in
+                    Text(type.rawValue).tag(type)
+                }
             }
-
-            Spacer(minLength: 8)
-
-            Toggle("", isOn: isOn)
-                .labelsHidden()
+            .pickerStyle(.segmented)
+            Text("Cada almacenamiento tiene sus propios libros: al cambiar, la biblioteca enseña los de ese.")
+                .font(.caption)
+                .foregroundColor(.secondary)
         }
-        .padding(.vertical, 8)
+        .biblioCard(scheme: colorScheme, cornerRadius: 18, padding: 16)
     }
+
 #endif
 
     private var openUISettingsBody: some View {
@@ -151,9 +141,10 @@ struct SettingsView: View {
         return Form {
             Section(header: Text("Características")) {
                 Toggle("Mostrar autores", isOn: $config.showAuthors)
-                Toggle("Mostrar progreso de lectura", isOn: $config.showProgress)
-                Toggle("Mostrar valoraciones", isOn: $config.showRatings)
-                Toggle("Mostrar categorías", isOn: $config.showCategories)
+                // Los ajustes de los plugins, también de los apagados.
+                ForEach(PluginRegistry.shared.settingsViews()) { pluginView in
+                    pluginView.view
+                }
             }
         }
         .navigationTitle("Ajustes")
