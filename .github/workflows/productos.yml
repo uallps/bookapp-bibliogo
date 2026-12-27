@@ -8,9 +8,9 @@ name: Productos
 # Pruebas (sesión 10): antes de compilar cada producto se ejecutan las pruebas con sus
 # características. Si alguna falla, el job se para y ese producto no tiene paquete.
 #
-# Productos (sesión 9): el base (núcleo F1–F5), uno por miembro del equipo con sus dos
-# originales y el Completo. Se definen como traits en Package.swift y como targets
-# (con su esquema compartido) en el proyecto de Xcode.
+# Productos (sesión 9): Base (solo el Core), Común (Core y F1–F5), uno por miembro del
+# equipo (el Común y sus dos originales) y Premium (todo). Se definen como traits en
+# Package.swift y como targets (con su esquema compartido) en el proyecto de Xcode.
 on:
   push:
     branches: [main]

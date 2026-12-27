@@ -98,6 +98,41 @@ final class RatingsPluginTests {
         #expect(storage.savedLists.last == plugin.reviews)
     }
 
+    @Test("Modificar una valoración propia cambia sus estrellas y su reseña, conserva id y fecha, y se guarda")
+    func editOwnReview() async {
+        let bookID = UUID()
+        let mine = BookReview(bookID: bookID, userName: "Tú", rating: 3, comment: "Regular",
+                              date: Date(timeIntervalSinceReferenceDate: 0), isUserReview: true)
+        let other = BookReview(bookID: bookID, userName: "Ana", rating: 4)
+        let storage = SpyReviewStorageProvider(reviewsToLoad: [mine, other])
+        let plugin = await makePlugin(storage: storage)
+
+        // Lo que hace la sección del detalle a través de su Binding.
+        var reviews = plugin.reviews(for: bookID)
+        reviews.edit(id: mine.id, userName: "Tú", rating: 5, comment: "Mejor a la segunda")
+        plugin.updateReviews(reviews, for: bookID)
+        await plugin.lastSave?.value
+
+        let edited = BookReview(id: mine.id, bookID: bookID, userName: "Tú", rating: 5,
+                                comment: "Mejor a la segunda", date: mine.date, isUserReview: true)
+        #expect(plugin.reviews(for: bookID) == [edited, other])
+        #expect(plugin.averageRating(for: bookID) == 4.5)
+        #expect(storage.savedLists.last == plugin.reviews)
+    }
+
+    @Test("Al modificar, la puntuación sigue entre 1 y 5, y las valoraciones de otros lectores no cambian")
+    func editLimits() {
+        let mine = BookReview(bookID: UUID(), userName: "Tú", rating: 3, isUserReview: true)
+        let other = BookReview(bookID: UUID(), userName: "Ana", rating: 4)
+        var reviews = [mine, other]
+
+        reviews.edit(id: mine.id, userName: "Tú", rating: 9, comment: "")
+        reviews.edit(id: other.id, userName: "Ana", rating: 1, comment: "")
+        reviews.edit(id: UUID(), userName: "Nadie", rating: 1, comment: "")
+
+        #expect(reviews.map(\.rating) == [5, 4])
+    }
+
     @Test("Ofrece la media y añade valoraciones propias para otras características")
     func ratingProvider() async {
         let plugin = await makePlugin(storage: SpyReviewStorageProvider(reviewsToLoad: []))
